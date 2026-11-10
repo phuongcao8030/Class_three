@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kế hoạch sinh hoạt tuần</title>
+<style>
+:root{
+  --bg:#f5f7fb;--card:#fff;--ink:#243047;--muted:#718096;--line:#e7ebf2;
+  --primary:#5667d8;--primary-soft:#eef0ff;--green:#249b75;--green-soft:#e9f7f1;
+  --orange:#d88935;--orange-soft:#fff4e7;--pink:#d66c91;--pink-soft:#fff0f5;
+  --shadow:0 8px 28px rgba(34,48,75,.07);--radius:18px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:28px 18px 56px}
+header{display:flex;gap:18px;align-items:flex-start;justify-content:space-between;margin-bottom:22px}
+h1{font-size:clamp(25px,4vw,34px);line-height:1.15;margin:0 0 8px}
+.sub{color:var(--muted);margin:0}
+.datebox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;color:var(--muted);white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.stat,.panel,.day-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+.stat{padding:16px}.stat small{color:var(--muted);display:block}.stat strong{font-size:24px;display:block;margin-top:3px}
+.progress-wrap{height:9px;background:#edf0f5;border-radius:99px;overflow:hidden;margin-top:10px}
+.progress{height:100%;width:0;background:linear-gradient(90deg,var(--primary),#8b95f0);border-radius:99px;transition:width .2s}
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:18px 0}
+button,.tab{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 13px;border-radius:11px;cursor:pointer;font:inherit}
+button:hover,.tab:hover{border-color:var(--primary);color:var(--primary)}
+button.primary,.tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+button.danger{color:#b84e5c}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.view{display:none}.view.active{display:block}
+.panel{padding:18px;margin-bottom:16px}
+.panel h2{font-size:19px;margin:0 0 12px}
+.note{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:#fafbfe}
+tr:last-child td{border-bottom:0}
+.time{font-weight:700;white-space:nowrap;color:#4755b9}
+.tag{display:inline-block;border-radius:99px;padding:3px 8px;font-size:12px;font-weight:600;background:var(--primary-soft);color:#4c59bd}
+.tag.pet{background:var(--green-soft);color:#187b5c}.tag.work{background:#edf2f8;color:#506078}
+.tag.learn{background:var(--orange-soft);color:#a6651b}.tag.rest{background:var(--pink-soft);color:#b34f76}
+.week-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.day-card{padding:16px;overflow:hidden}
+.day-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.day-head h3{margin:0;font-size:18px}
+.day-head small{color:var(--muted)}
+.item{display:grid;grid-template-columns:88px 1fr;gap:10px;padding:8px 0;border-top:1px solid #f0f2f6}
+.item:first-of-type{border-top:0}
+.item time{font-size:13px;color:#5865bd;font-weight:700}
+.item span{font-size:14px}
+.habit-table td:first-child{font-weight:600;min-width:185px}
+.habit-table th{text-align:center}
+.habit-table td:not(:first-child){text-align:center}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);cursor:pointer;vertical-align:middle}
+.habit-table input{transform:scale(1.1)}
+.habit-summary{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.weekend{border-left:4px solid var(--pink)}
+.workday{border-left:4px solid var(--primary)}
+.footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
+@media(max-width:760px){
+ header{display:block}.datebox{display:inline-block;margin-top:12px}
+ .stats{grid-template-columns:repeat(2,1fr)}
+ .week-grid{grid-template-columns:1fr}
+ .panel{padding:13px}
+ .table-scroll{overflow-x:auto}
+ .habit-table{min-width:690px}
+}
+@media print{
+ body{background:#fff}.wrap{max-width:none;padding:0}
+ .toolbar,button{display:none!important}.stat,.panel,.day-card{box-shadow:none;break-inside:avoid}
+ .view{display:block!important}.tabs{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>🌿 Kế hoạch sinh hoạt tuần</h1>
+    <p class="sub">Cân bằng công việc · sức khỏe · 3 thú cưng · học tập · thời gian riêng</p>
+  </div>
+  <div class="datebox" id="weekLabel">Tuần hiện tại</div>
+</header>
+
+<section class="stats">
+  <div class="stat"><small>Thói quen đã hoàn thành</small><strong id="doneCount">0/49</strong><div class="progress-wrap"><div class="progress" id="progress"></div></div></div>
+  <div class="stat"><small>Tỷ lệ hoàn thành</small><strong id="percent">0%</strong><span class="note">Tính theo checklist tuần</span></div>
+  <div class="stat"><small>Giờ làm việc</small><strong>35 giờ</strong><span class="note">7 giờ/ngày × 5 ngày</span></div>
+  <div class="stat"><small>Ưu tiên cuối tuần</small><strong>🌸 Nghỉ ngơi</strong><span class="note">Không ép lịch học dày</span></div>
+</section>
+
+<div class="toolbar">
+  <div class="tabs">
+    <button class="tab active" data-view="schedule">Lịch trong tuần</button>
+    <button class="tab" data-view="habits">Theo dõi thói quen</button>
+    <button class="tab" data-view="guide">Mục tiêu & lưu ý</button>
+  </div>
+  <span style="flex:1"></span>
+  <button onclick="window.print()">In / lưu PDF</button>
+  <button class="danger" id="reset">Đặt lại checklist</button>
+</div>
+
+<main>
+<section class="view active" id="schedule">
+  <div class="panel">
+    <h2>Thứ Hai – Thứ Sáu · Ngày đi làm</h2>
+    <p class="note">Lịch mẫu giả định làm việc 08:30–12:00 và 13:30–17:00 (7 giờ làm + 1 giờ 30 phút nghỉ trưa). Có thể dịch chuyển nếu giờ làm hoặc thời gian đi lại khác.</p>
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Thời gian</th><th>Hoạt động</th><th>Ghi chú</th></tr></thead>
+      <tbody>
+        <tr><td class="time">06:15–06:30</td><td>Thức dậy, vệ sinh cá nhân</td><td><span class="tag">Khởi động ngày mới</span></td></tr>
+        <tr><td class="time">06:30–06:55</td><td>Chăm sóc 3 thú cưng</td><td><span class="tag pet">Cho ăn · thay nước · vệ sinh</span></td></tr>
+        <tr><td class="time">06:55–07:25</td><td>Đi bộ</td><td><span class="tag">30 phút</span></td></tr>
+        <tr><td class="time">07:25–08:15</td><td>Tắm, ăn sáng, chuẩn bị đi làm</td><td></td></tr>
+        <tr><td class="time">08:30–12:00</td><td>Làm việc</td><td><span class="tag work">3 giờ 30 phút</span></td></tr>
+        <tr><td class="time">12:00–13:30</td><td>Ăn trưa, nghỉ ngơi</td><td><span class="tag rest">Nghỉ 1 giờ 30 phút</span></td></tr>
+        <tr><td class="time">13:30–17:00</td><td>Làm việc</td><td><span class="tag work">3 giờ 30 phút</span></td></tr>
+        <tr><td class="time">17:00–18:00</td><td>Di chuyển về nhà, nghỉ ngắn</td><td></td></tr>
+        <tr><td class="time">18:00–18:30</td><td>Chăm sóc 3 thú cưng</td><td><span class="tag pet">Cho ăn · chơi · vệ sinh</span></td></tr>
+        <tr><td class="time">18:30–19:15</td><td>Ăn tối, việc nhà</td><td></td></tr>
+        <tr><td class="time">19:15–19:35</td><td>Học tiếng Anh</td><td><span class="tag learn">20 phút</span></td></tr>
+        <tr><td class="time">19:35–20:15</td><td>Học thêm cho nghề nghiệp</td><td><span class="tag learn">40 phút</span></td></tr>
+        <tr><td class="time">20:15–20:30</td><td>Nghỉ giải lao</td><td></td></tr>
+        <tr><td class="time">20:30–21:10</td><td>Học móc len</td><td><span class="tag learn">40 phút</span></td></tr>
+        <tr><td class="time">21:10–21:30</td><td>Chăm sóc bản thân</td><td><span class="tag">Skincare · thư giãn</span></td></tr>
+        <tr><td class="time">21:30–22:30</td><td>Giải trí, thời gian cá nhân</td><td><span class="tag rest">Thời gian không áp lực</span></td></tr>
+        <tr><td class="time">22:30–23:00</td><td>Thư giãn, chuẩn bị ngủ</td><td></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="week-grid">
+    <article class="day-card workday">
+      <div class="day-head"><h3>Thứ Hai</h3><small>Ngày bắt đầu tuần</small></div>
+      <div class="item"><time>19:15–19:35</time><span>Tiếng Anh: từ vựng</span></div>
+      <div class="item"><time>19:35–20:15</time><span>Nghề nghiệp: Node.js</span></div>
+      <div class="item"><time>20:30–21:10</time><span>Móc len: CH, SL ST</span></div>
+    </article>
+    <article class="day-card workday">
+      <div class="day-head"><h3>Thứ Ba</h3><small>Rèn kỹ năng</small></div>
+      <div class="item"><time>19:15–19:35</time><span>Tiếng Anh: Listening</span></div>
+      <div class="item"><time>19:35–20:15</time><span>Nghề nghiệp: MySQL</span></div>
+      <div class="item"><time>20:30–21:10</time><span>Móc len: SC</span></div>
+    </article>
+    <article class="day-card workday">
+      <div class="day-head"><h3>Thứ Tư</h3><small>Giữa tuần</small></div>
+      <div class="item"><time>19:15–19:35</time><span>Tiếng Anh: Speaking</span></div>
+      <div class="item"><time>19:35–20:15</time><span>Nghề nghiệp: Sequelize</span></div>
+      <div class="item"><time>20:30–21:10</time><span>Móc len: HDC, DC</span></div>
+    </article>
+    <article class="day-card workday">
+      <div class="day-head"><h3>Thứ Năm</h3><small>Học kiến thức mới</small></div>
+      <div class="item"><time>19:15–19:35</time><span>Tiếng Anh: từ vựng + ngữ pháp</span></div>
+      <div class="item"><time>19:35–20:15</time><span>Nghề nghiệp: System Design</span></div>
+      <div class="item"><time>20:30–21:10</time><span>Móc len: MR, INC</span></div>
+    </article>
+    <article class="day-card workday">
+      <div class="day-head"><h3>Thứ Sáu</h3><small>Ôn tập nhẹ</small></div>
+      <div class="item"><time>19:15–19:35</time><span>Tiếng Anh: ôn tập, luyện nghe</span></div>
+      <div class="item"><time>19:35–20:15</time><span>Nghề nghiệp: Clean Code, Testing</span></div>
+      <div class="item"><time>20:30–21:10</time><span>Móc len: DEC, ôn kỹ thuật</span></div>
+    </article>
+    <article class="day-card weekend">
+      <div class="day-head"><h3>Thứ Bảy</h3><small>Ngày sở thích & trải nghiệm</small></div>
+      <div class="item"><time>07:30–09:00</time><span>Thức dậy, chăm sóc thú cưng, đi bộ, ăn sáng</span></div>
+      <div class="item"><time>10:00–11:00</time><span>Móc len – thực hành sản phẩm</span></div>
+      <div class="item"><time>11:00–14:00</time><span>Thời gian tự do, ăn trưa, nghỉ ngơi</span></div>
+      <div class="item"><time>14:00–15:00</time><span>Học nghề nghiệp hoặc mini project</span></div>
+      <div class="item"><time>15:00–19:00</time><span>Đi chơi, giải trí, chăm sóc thú cưng, ăn tối</span></div>
+      <div class="item"><time>19:00–20:00</time><span>Tiếng Anh nhẹ nhàng</span></div>
+      <div class="item"><time>20:00–23:00</time><span>Giải trí, sở thích, chăm sóc bản thân, ngủ</span></div>
+    </article>
+    <article class="day-card weekend">
+      <div class="day-head"><h3>Chủ Nhật</h3><small>Ngày phục hồi năng lượng</small></div>
+      <div class="item"><time>08:00–10:30</time><span>Thức dậy, chăm sóc thú cưng, đi bộ, ăn sáng</span></div>
+      <div class="item"><time>10:30–11:30</time><span>Dọn dẹp nhà cửa</span></div>
+      <div class="item"><time>11:30–16:00</time><span>Ăn trưa, ngủ trưa, nghỉ ngơi, giải trí</span></div>
+      <div class="item"><time>16:00–19:00</time><span>Chơi với thú cưng, đi chơi hoặc hoạt động yêu thích</span></div>
+      <div class="item"><time>19:00–20:00</time><span>Ăn tối, thư giãn</span></div>
+      <div class="item"><time>20:00–20:30</time><span>Nghe tiếng Anh nhẹ hoặc podcast (tùy chọn)</span></div>
+      <div class="item"><time>20:30–23:00</time><span>Lên kế hoạch tuần mới, chăm sóc bản thân, nghỉ ngơi</span></div>
+    </article>
+  </div>
+</section>
+
+<section class="view" id="habits">
+  <div class="panel">
+    <div class="habit-summary">
+      <div><h2 style="margin-bottom:3px">Bảng theo dõi thói quen</h2><div class="note">Đánh dấu khi hoàn thành. Tiến độ được lưu trên trình duyệt của thiết bị này.</div></div>
+      <strong id="habitPercent" style="font-size:24px;color:var(--green)">0%</strong>
+    </div>
+    <div class="progress-wrap"><div class="progress" id="habitProgress"></div></div>
+    <div class="table-scroll" style="margin-top:15px">
+      <table class="habit-table">
+        <thead><tr><th>Thói quen</th><th> T2 </th><th> T3 </th><th> T4 </th><th> T5 </th><th> T6 </th><th> T7 </th><th> CN </th></tr></thead>
+        <tbody id="habitBody"></tbody>
+      </table>
+    </div>
+    <p class="note">Với Chủ Nhật, học nghề và móc len không phải mục tiêu bắt buộc. Hãy đánh dấu theo mức độ bạn thực sự muốn duy trì, không cần cố đạt đủ tất cả ô.</p>
+  </div>
+</section>
+
+<section class="view" id="guide">
+  <div class="panel">
+    <h2>Mục tiêu trong tuần</h2>
+    <table>
+      <tbody>
+        <tr><td><strong>Tiếng Anh</strong></td><td>20 phút mỗi ngày trong tuần; cuối tuần học nhẹ nếu thích.</td></tr>
+        <tr><td><strong>Nghề nghiệp</strong></td><td>Node.js, MySQL, Sequelize, System Design, Clean Code/Testing; thứ Bảy làm mini project nếu có năng lượng.</td></tr>
+        <tr><td><strong>Móc len</strong></td><td>Tiến từng bước để hoàn thiện nón dâu tây cho mèo; không cần học bù nếu bỏ lỡ một buổi.</td></tr>
+        <tr><td><strong>Vận động</strong></td><td>Đi bộ khoảng 30 phút mỗi ngày; điều chỉnh theo sức khỏe và thời tiết.</td></tr>
+        <tr><td><strong>Thú cưng</strong></td><td>Chia chăm sóc thành buổi sáng và tối; đảm bảo ăn uống, nước sạch, vệ sinh và tương tác.</td></tr>
+        <tr><td><strong>Nghỉ ngơi</strong></td><td>Giữ thời gian giải trí mỗi ngày; ưu tiên nghỉ ngơi nhiều hơn vào thứ Bảy và Chủ Nhật.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel">
+    <h2>Nguyên tắc sử dụng</h2>
+    <ul>
+      <li>Lịch ngày thường giả định thời gian di chuyển về nhà khoảng 1 tiếng.</li>
+      <li>Nếu ngày nào mệt, hãy giảm hoặc bỏ một phiên học; không cắt thời gian ngủ.</li>
+      <li>Chủ Nhật là ngày nghỉ, các hoạt động học tập đều có thể bỏ qua.</li>
+      <li>Giữ mục tiêu thực tế: đều đặn quan trọng hơn hoàn hảo.</li>
+      <li>Tiến độ checklist được lưu bằng bộ nhớ trình duyệt (localStorage) trên thiết bị hiện tại.</li>
+    </ul>
+  </div>
+</section>
+</main>
+<p class="footer">Kế hoạch cá nhân · Có thể chỉnh sửa nội dung HTML theo giờ sinh hoạt thực tế của bạn.</p>
+</div>
+<script>
+const days=['T2','T3','T4','T5','T6','T7','CN'];
+const habits=[
+'Chăm sóc 3 thú cưng',
+'Đi bộ / vận động',
+'Làm việc 7 tiếng',
+'Học tiếng Anh',
+'Học kiến thức nghề nghiệp',
+'Học móc len',
+'Chăm sóc bản thân',
+'Có thời gian giải trí'
+];
+const key='weekly-life-plan-v1';
+let state={};
+try{state=JSON.parse(localStorage.getItem(key)||'{}')||{}}catch(e){state={}}
+const body=document.getElementById('habitBody');
+habits.forEach((habit,r)=>{
+ const tr=document.createElement('tr');
+ const name=document.createElement('td');name.textContent=habit;tr.appendChild(name);
+ days.forEach((day,c)=>{
+  const td=document.createElement('td');
+  const cb=document.createElement('input');cb.type='checkbox';cb.setAttribute('aria-label',habit+' '+day);
+  const id=r+'-'+c;cb.checked=!!state[id];
+  cb.addEventListener('change',()=>{state[id]=cb.checked;save();update()});
+  td.appendChild(cb);tr.appendChild(td);
+ });
+ body.appendChild(tr);
+});
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch(e){}}
+function update(){
+ const total=habits.length*days.length;
+ const done=Object.values(state).filter(Boolean).length;
+ const pct=Math.round(done/total*100);
+ document.getElementById('doneCount').textContent=done+'/'+total;
+ document.getElementById('percent').textContent=pct+'%';
+ document.getElementById('progress').style.width=pct+'%';
+ document.getElementById('habitPercent').textContent=pct+'%';
+ document.getElementById('habitProgress').style.width=pct+'%';
+}
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+ document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+ btn.classList.add('active');document.getElementById(btn.dataset.view).classList.add('active');
+}));
+document.getElementById('reset').addEventListener('click',()=>{
+ if(confirm('Bạn có chắc muốn xóa toàn bộ đánh dấu của tuần này?')){
+  state={};save();body.querySelectorAll('input').forEach(cb=>cb.checked=false);update();
+ }
+});
+const now=new Date();
+document.getElementById('weekLabel').textContent='Hôm nay: '+now.toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+update();
+</script>
+</body>
+</html>
