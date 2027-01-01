@@ -96,6 +96,8 @@
   .answer li label:has(:checked) { background: var(--good-bg); color: var(--good); }
   .answer li button { display: block; width: 100%; margin-bottom: 8px; padding: 10px 14px; border: 2px dashed var(--grid-strong); background: #f0f3fc; color: var(--ink); text-align: left; }
   .answer li button:hover { border-color: var(--ink); background: #e3e9fa; }
+  .answer li button.found { border: 2px solid var(--good); background: var(--good-bg); color: var(--good); }
+  .hint { display: block; color: var(--muted); font-size: 16px; }
   .answer input { flex: none; width: 22px; height: 22px; margin: 4px 0 0; accent-color: var(--good); }
 
   .finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
@@ -111,7 +113,7 @@
 <body>
 <main>
   <h1>Tin học 4: Phần tự luận</h1>
-  <p class="intro">Em viết hoặc bấm mic để đọc câu trả lời, rồi bấm “Nộp câu này”. Sau đó bấm vào từng ý để xem đáp án, ý nào mình đã viết được thì đánh dấu nhé.</p>
+  <p class="intro">Em viết hoặc bấm mic để đọc câu trả lời, rồi bấm “Nộp câu này”. Máy sẽ so sánh với đáp án, em bấm vào từng ý để xem.</p>
 
   <div class="score">
     <span id="score-text" aria-live="polite"></span>
@@ -130,35 +132,65 @@
 'use strict';
 
 // Muốn thêm hoặc sửa câu hỏi: chỉ cần thay đổi danh sách này.
+// matches: chỉ cần khớp MỘT mục là tính có ý đó. Dấu "+" nghĩa là các từ
+// xuất hiện theo đúng thứ tự và cách nhau không quá MAX_GAP_WORDS từ.
 const QUESTIONS = [
   {
     title: 'Nêu tác hại khi cố tình xem thông tin trên trang web không phù hợp với lứa tuổi.',
     ideas: [
-      'Có những suy nghĩ tiêu cực và lệch lạc.',
-      'Bị lừa đảo, dụ dỗ, bắt nạt.',
-      'Lãng phí thời gian.',
+      {
+        text: 'Có những suy nghĩ tiêu cực và lệch lạc.',
+        matches: ['tiêu cực', 'lệch lạc', 'suy nghĩ + xấu', 'suy nghĩ + không tốt', 'suy nghĩ + sai', 'bắt chước', 'học theo', 'ảnh hưởng xấu', 'ảnh hưởng + suy nghĩ'],
+      },
+      {
+        text: 'Bị lừa đảo, dụ dỗ, bắt nạt.',
+        matches: ['lừa', 'dụ dỗ', 'bị dụ', 'bắt nạt', 'đe dọa', 'rủ rê'],
+      },
+      {
+        text: 'Lãng phí thời gian.',
+        matches: ['phí + thời gian', 'mất + thời gian', 'tốn + thời gian', 'hết thời gian'],
+      },
     ],
   },
   {
     title: 'Nêu mối quan hệ giữa phần cứng và phần mềm máy tính.',
     ideas: [
-      'Phần mềm được lưu trữ bên trong phần cứng và điều khiển phần cứng hoạt động.',
-      'Máy tính cần phải có phần cứng và phần mềm để hoạt động.',
+      {
+        text: 'Phần mềm được lưu trữ bên trong phần cứng và điều khiển phần cứng hoạt động.',
+        matches: ['phần mềm + điều khiển', 'điều khiển bởi phần mềm', 'phần mềm + lưu', 'phần mềm + trong phần cứng', 'phần cứng + chứa phần mềm', 'phần mềm + chạy trên', 'phần mềm + ra lệnh'],
+      },
+      {
+        text: 'Máy tính cần phải có phần cứng và phần mềm để hoạt động.',
+        matches: ['cần + phần cứng + phần mềm', 'cần + phần mềm + phần cứng', 'phải có + phần cứng + phần mềm', 'phải có + phần mềm + phần cứng', 'phần cứng + phần mềm + cần', 'phần mềm + phần cứng + cần', 'thiếu + phần cứng + phần mềm', 'thiếu + phần mềm + phần cứng', 'cần + cả hai', 'phải có + cả hai', 'thiếu + một trong hai'],
+      },
     ],
   },
   {
     title: 'Nêu tác hại khi thao tác nhầm với tệp và thư mục.',
     ideas: [
-      'Làm mất thông tin.',
-      'Gây lỗi chương trình.',
-      'Đảo lộn trật tự tổ chức và lưu trữ thông tin.',
-      'Tốn nhiều bộ nhớ lưu trữ.',
+      {
+        text: 'Làm mất thông tin.',
+        matches: ['mất + thông tin', 'mất + dữ liệu', 'mất + tệp', 'mất + thư mục', 'mất + bài', 'mất + tài liệu', 'thông tin + bị mất', 'dữ liệu + bị mất', 'tệp + bị mất', 'xóa nhầm', 'xóa mất', 'bị xóa'],
+      },
+      {
+        text: 'Gây lỗi chương trình.',
+        matches: ['gây lỗi', 'gây ra lỗi', 'bị lỗi', 'lỗi chương trình', 'lỗi phần mềm', 'lỗi máy', 'chương trình + lỗi', 'bị hỏng', 'hỏng + chương trình', 'chương trình + không chạy'],
+      },
+      {
+        text: 'Đảo lộn trật tự tổ chức và lưu trữ thông tin.',
+        matches: ['đảo lộn', 'lộn xộn', 'lẫn lộn', 'lung tung', 'mất trật tự', 'khó tìm', 'không tìm thấy'],
+      },
+      {
+        text: 'Tốn nhiều bộ nhớ lưu trữ.',
+        matches: ['tốn + bộ nhớ', 'chiếm + bộ nhớ', 'nhiều bộ nhớ', 'đầy bộ nhớ', 'hết bộ nhớ', 'bộ nhớ + đầy', 'tốn + dung lượng', 'chiếm + dung lượng'],
+      },
     ],
   },
 ];
 
 const STORAGE_KEY = 'tin-hoc-4-tu-luan-an-y';
 const TOTAL_IDEAS = QUESTIONS.reduce((sum, question) => sum + question.ideas.length, 0);
+const MAX_GAP_WORDS = 5;
 const RESET_ONE_LABEL = 'Làm lại câu này';
 const byId = (id) => document.getElementById(id);
 
@@ -198,6 +230,30 @@ function saveState() {
 }
 
 let state = loadState();
+
+// ----- So sánh câu trả lời với đáp án -----
+const TONE_MARKS = /[\u0300\u0301\u0303\u0309\u0323]/g;
+const ALL_MARKS = /[\u0300-\u036f]/g;
+
+/** Tách từ; đưa dấu thanh về cuối từ để "xoá" và "xóa" được coi là một. */
+function toWords(text, keepMarks) {
+  return text.toLowerCase().normalize('NFD').split(/[^\p{L}\p{M}\d]+/u).filter(Boolean)
+    .map((word) => keepMarks
+      ? word.replace(TONE_MARKS, '') + (word.match(TONE_MARKS) ?? []).join('')
+      : word.replace(ALL_MARKS, '').replace(/đ/g, 'd'))
+    .join(' ');
+}
+
+function isIdeaFound(answer, idea) {
+  // Bé gõ không dấu thì so sánh không dấu, còn lại so sánh có dấu cho chính xác.
+  const keepMarks = /đ|[\u0300-\u036f]/i.test(answer.normalize('NFD'));
+  const sentences = answer.split(/[.;!?\n]+/).map((sentence) => toWords(sentence, keepMarks));
+  return idea.matches.some((match) => {
+    const phrases = match.split('+').map((phrase) => toWords(phrase, keepMarks));
+    const pattern = new RegExp(`(?:^| )${phrases.join(`(?: \\S+){0,${MAX_GAP_WORDS}} `)}(?: |$)`);
+    return sentences.some((sentence) => pattern.test(sentence));
+  });
+}
 
 // ----- Đọc để điền chữ: dùng bộ nhận giọng nói có sẵn của trình duyệt -----
 const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -300,11 +356,12 @@ function renderQuestions() {
         <p class="note" aria-live="polite"></p>
       </div>
       <div class="answer" tabindex="-1">
-        <p>Đáp án có ${question.ideas.length} ý</p>
+        <p class="result" aria-live="polite"></p>
+        <span class="hint">Nếu máy so sánh chưa đúng, em mở ý đó ra rồi tự đánh dấu lại nhé.</span>
         <ul>${question.ideas.map((idea, i) => `
           <li>
-            <button type="button" data-reveal="${i}">Ý ${i + 1}: bấm để xem</button>
-            <label><input type="checkbox" data-idea="${i}"><span>${idea}</span></label>
+            <button type="button" data-reveal="${i}"></button>
+            <label><input type="checkbox" data-idea="${i}"><span>${idea.text}</span></label>
           </li>`).join('')}
         </ul>
       </div>
@@ -332,10 +389,8 @@ function setNote(q, message, isDone = false) {
 function getMessage(score) {
   const waitingCount = state.filter((item) => !item.submitted).length;
   if (waitingCount > 0) return `Còn ${waitingCount} câu chưa nộp.`;
-  const hiddenCount = state.flatMap((item) => item.revealed).filter((isRevealed) => !isRevealed).length;
-  if (hiddenCount > 0) return `Còn ${hiddenCount} ý chưa mở.`;
   if (score === TOTAL_IDEAS) return 'Tuyệt vời! Em đã nêu được đủ tất cả các ý.';
-  return `Em đã nêu được ${score} trên ${TOTAL_IDEAS} ý. Đọc lại các ý còn thiếu rồi thử lại nhé!`;
+  return `Em đã nêu được ${score} trên ${TOTAL_IDEAS} ý. Mở các ý còn thiếu để xem, rồi làm lại câu đó nhé!`;
 }
 
 function update() {
@@ -351,8 +406,13 @@ function update() {
     section.querySelector('[data-submit]').hidden = item.submitted;
     section.querySelector('.answer').hidden = !item.submitted;
     if (item.submitted) setNote(q, 'Đã nộp', true);
+    section.querySelector('.result').textContent =
+      `Em nêu được ${item.checked.filter(Boolean).length} trên ${item.checked.length} ý của đáp án.`;
     section.querySelectorAll('.answer li').forEach((row, i) => {
-      row.querySelector('button').hidden = item.revealed[i];
+      const cover = row.querySelector('button');
+      cover.textContent = `Ý ${i + 1}: ${item.checked[i] ? '✓ em đã nêu được' : 'còn thiếu'}, bấm để xem`;
+      cover.classList.toggle('found', item.checked[i]);
+      cover.hidden = item.revealed[i];
       row.querySelector('label').hidden = !item.revealed[i];
     });
   });
@@ -380,6 +440,8 @@ function submitQuestion(q) {
     return;
   }
   state[q].submitted = true;
+  state[q].checked = QUESTIONS[q].ideas.map((idea) => isIdeaFound(state[q].text, idea));
+  fillQuestion(q);
   update();
   getSection(q).querySelector('.answer').focus({ preventScroll: true });
 }
@@ -415,7 +477,7 @@ function confirmThen(button, action) {
     return;
   }
   button.dataset.label = button.textContent;
-  button.textContent = 'Bấm lần nữa để xóa';
+  button.textContent = 'Bấm lần nữa để làm lại';
   button.addEventListener('blur', () => {
     if (!button.dataset.label) return;
     button.textContent = button.dataset.label;
