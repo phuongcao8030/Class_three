@@ -76,6 +76,13 @@
   button.plain { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
   button.plain:hover { background: #cfd8f2; }
 
+  .dictation { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; }
+  .mic { display: inline-flex; align-items: center; gap: 10px; }
+  .mic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .mic.listening, .mic.listening:hover { background: #c22f35; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 8px #c22f3533; } }
+  .mic-status { flex: 1 1 220px; color: var(--muted); font-size: 16px; }
+
   .answer { margin-top: 20px; padding-top: 18px; border-top: 2px dashed var(--grid-strong); }
   .answer p { font-weight: 600; }
   .answer ul { margin: 10px 0 0; padding: 0; list-style: none; }
@@ -92,13 +99,13 @@
     .question { padding: 18px 14px; }
     textarea { padding-left: 42px; background-position: -18px 0, 0 0, 0 0, 0 0; }
   }
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
 <main>
   <h1>Tin học 4: Phần tự luận</h1>
-  <p class="intro">Em viết câu trả lời, rồi bấm vào từng ý để xem đáp án. Ý nào mình đã viết được thì đánh dấu nhé.</p>
+  <p class="intro">Em viết hoặc bấm mic để đọc câu trả lời, rồi bấm vào từng ý để xem đáp án. Ý nào mình đã viết được thì đánh dấu nhé.</p>
 
   <div class="score">
     <span id="score-text" aria-live="polite"></span>
@@ -181,11 +188,101 @@ function saveState() {
 
 let state = loadState();
 
+// ----- Đọc để điền chữ: dùng bộ nhận giọng nói có sẵn của trình duyệt -----
+const SpeechRecognitionApi = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MIC_LABEL = 'Đọc câu trả lời';
+const MIC_ERRORS = {
+  'not-allowed': 'Chưa được phép dùng mic. Nhờ ba mẹ bấm “Cho phép” micro trong trình duyệt nhé.',
+  'service-not-allowed': 'Trình duyệt này không cho dùng mic để đọc. Hãy thử bằng Chrome nhé.',
+  'audio-capture': 'Không tìm thấy mic. Em kiểm tra lại mic nhé.',
+  'no-speech': 'Chưa nghe thấy gì. Em bấm mic và đọc to hơn nhé.',
+  'network': 'Cần có mạng internet để đọc. Em kiểm tra mạng rồi thử lại nhé.',
+  'language-not-supported': 'Trình duyệt này chưa nghe được tiếng Việt. Hãy thử bằng Chrome nhé.',
+};
+let dictation = null; // Mỗi lúc chỉ nghe cho một ô trả lời.
+
+function setMicState(q, isListening, status) {
+  const section = document.querySelector(`[data-question="${q}"]`);
+  section.querySelector('[data-mic]').classList.toggle('listening', isListening);
+  section.querySelector('[data-mic] span').textContent = isListening ? 'Dừng đọc' : MIC_LABEL;
+  section.querySelector('.mic-status').textContent = status;
+}
+
+function appendSpeech(base, speech) {
+  const text = speech.replace(/\s+/g, ' ').trim();
+  if (text === '') return base;
+  const startsSentence = base.trim() === '' || /[.!?\n]\s*$/.test(base);
+  const separator = base === '' || /\s$/.test(base) ? '' : ' ';
+  return base + separator + (startsSentence ? text[0].toUpperCase() + text.slice(1) : text);
+}
+
+/** Ngừng nghe ngay. Chữ đã hiện trong ô vẫn được giữ lại. */
+function cancelDictation() {
+  if (!dictation) return;
+  const { recognition, q } = dictation;
+  dictation = null;
+  recognition.abort();
+  setMicState(q, false, '');
+}
+
+function startDictation(q) {
+  cancelDictation();
+  const textarea = byId(`text-${q}`);
+  const base = textarea.value;
+  const recognition = new SpeechRecognitionApi();
+  const current = { recognition, q };
+  let errorMessage = '';
+
+  recognition.lang = 'vi-VN';
+  recognition.interimResults = true;
+  // Chrome Android hay lặp chữ khi nghe liên tục, nên ở đó mỗi lần bấm nghe một câu.
+  recognition.continuous = !/Android/i.test(navigator.userAgent);
+
+  recognition.onresult = (event) => {
+    if (dictation !== current) return;
+    const speech = Array.from(event.results, (result) => result[0].transcript).join(' ');
+    textarea.value = appendSpeech(base, speech);
+    textarea.scrollTop = textarea.scrollHeight;
+    state[q].text = textarea.value;
+    saveState();
+  };
+  recognition.onerror = (event) => {
+    errorMessage = MIC_ERRORS[event.error] ?? 'Chưa nghe được. Em bấm mic để thử lại nhé.';
+  };
+  recognition.onend = () => {
+    if (dictation !== current) return;
+    dictation = null;
+    const doneMessage = textarea.value === base ? '' : 'Em đọc lại xem chữ đã đúng chưa nhé.';
+    setMicState(q, false, errorMessage || doneMessage);
+  };
+
+  dictation = current;
+  setMicState(q, true, 'Đang nghe, em đọc đi nhé…');
+  try {
+    recognition.start();
+  } catch {
+    dictation = null;
+    setMicState(q, false, 'Chưa bật được mic. Em bấm thử lại nhé.');
+  }
+}
+
+function toggleDictation(q) {
+  if (dictation?.q === q) dictation.recognition.stop();
+  else startDictation(q);
+}
+
 function renderQuestions() {
   byId('questions').innerHTML = QUESTIONS.map((question, q) => `
     <section class="question" data-question="${q}">
       <label for="text-${q}"><h2><small>Câu ${q + 1}</small>${question.title}</h2></label>
       <textarea id="text-${q}" placeholder="Em viết câu trả lời ở đây" spellcheck="false"></textarea>
+      <div class="dictation">
+        <button type="button" class="mic" data-mic>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          <span>${MIC_LABEL}</span>
+        </button>
+        <p class="mic-status" aria-live="polite"></p>
+      </div>
       <div class="answer">
         <p>Đáp án có ${question.ideas.length} ý</p>
         <ul>${question.ideas.map((idea, i) => `
@@ -200,6 +297,7 @@ function renderQuestions() {
   state.forEach((item, q) => {
     const section = document.querySelector(`[data-question="${q}"]`);
     section.querySelector('textarea').value = item.text;
+    section.querySelector('.dictation').hidden = !SpeechRecognitionApi;
     section.querySelectorAll('[data-idea]').forEach((box, i) => { box.checked = item.checked[i]; });
   });
   update();
@@ -231,6 +329,7 @@ function update() {
 byId('questions').addEventListener('input', (event) => {
   const q = Number(event.target.closest('[data-question]').dataset.question);
   if (event.target.matches('textarea')) {
+    if (dictation?.q === q) cancelDictation(); // Bé gõ tay thì ngừng nghe để không ghi đè chữ.
     state[q].text = event.target.value;
     saveState();
   } else {
@@ -240,8 +339,12 @@ byId('questions').addEventListener('input', (event) => {
 });
 
 byId('questions').addEventListener('click', (event) => {
-  if (!event.target.matches('[data-reveal]')) return;
   const section = event.target.closest('[data-question]');
+  if (event.target.closest('[data-mic]')) {
+    toggleDictation(Number(section.dataset.question));
+    return;
+  }
+  if (!event.target.matches('[data-reveal]')) return;
   const i = Number(event.target.dataset.reveal);
   state[Number(section.dataset.question)].revealed[i] = true;
   update();
@@ -257,6 +360,7 @@ resetButton.addEventListener('click', () => {
     return;
   }
   resetButton.textContent = RESET_LABEL;
+  cancelDictation();
   state = createState();
   renderQuestions();
   window.scrollTo(0, 0);
