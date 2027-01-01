@@ -468,37 +468,36 @@ function revealIdea(q, i) {
   getSection(q).querySelector(`[data-idea="${i}"]`).focus();
 }
 
-/** Phải bấm hai lần mới xóa, để bé không lỡ tay làm mất bài. */
-function confirmThen(button, action) {
-  if (button.dataset.label) {
-    button.textContent = button.dataset.label;
-    delete button.dataset.label;
-    action();
+/** Phải bấm hai lần mới xóa cả bài, để bé không lỡ tay. Không bấm tiếp thì nút tự trở lại. */
+const CONFIRM_TIMEOUT_MS = 4000;
+const resetAllButton = byId('reset');
+const RESET_ALL_LABEL = resetAllButton.textContent;
+let confirmTimer = null;
+
+function stopConfirming() {
+  clearTimeout(confirmTimer);
+  confirmTimer = null;
+  resetAllButton.textContent = RESET_ALL_LABEL;
+}
+
+resetAllButton.addEventListener('click', () => {
+  if (confirmTimer !== null) {
+    stopConfirming();
+    resetAll();
     return;
   }
-  button.dataset.label = button.textContent;
-  button.textContent = 'Bấm lần nữa để làm lại';
-  button.addEventListener('blur', () => {
-    if (!button.dataset.label) return;
-    button.textContent = button.dataset.label;
-    delete button.dataset.label;
-  }, { once: true });
-}
+  resetAllButton.textContent = 'Bấm lần nữa để xóa cả bài';
+  confirmTimer = setTimeout(stopConfirming, CONFIRM_TIMEOUT_MS);
+});
 
 byId('questions').addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
-  button.focus(); // Safari không tự focus nút khi bấm.
   const q = Number(button.closest('[data-question]').dataset.question);
   if (button.matches('[data-mic]')) toggleDictation(q);
   else if (button.matches('[data-submit]')) submitQuestion(q);
-  else if (button.matches('[data-reset]')) confirmThen(button, () => resetQuestion(q));
+  else if (button.matches('[data-reset]')) resetQuestion(q);
   else if (button.matches('[data-reveal]')) revealIdea(q, Number(button.dataset.reveal));
-});
-
-byId('reset').addEventListener('click', (event) => {
-  event.currentTarget.focus();
-  confirmThen(event.currentTarget, resetAll);
 });
 
 renderQuestions();
