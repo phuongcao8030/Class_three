@@ -83,6 +83,12 @@
   @keyframes pulse { 50% { box-shadow: 0 0 0 8px #c22f3533; } }
   .mic-status { flex: 1 1 220px; color: var(--muted); font-size: 16px; }
 
+  textarea[readonly] { background-color: #f3f5fc; resize: none; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 16px; }
+  .note { flex: 1 1 200px; font-size: 16px; font-weight: 600; color: #b4232a; }
+  .note.done { color: var(--good); }
+
+  .answer:focus { outline: none; }
   .answer { margin-top: 20px; padding-top: 18px; border-top: 2px dashed var(--grid-strong); }
   .answer p { font-weight: 600; }
   .answer ul { margin: 10px 0 0; padding: 0; list-style: none; }
@@ -105,7 +111,7 @@
 <body>
 <main>
   <h1>Tin học 4: Phần tự luận</h1>
-  <p class="intro">Em viết hoặc bấm mic để đọc câu trả lời, rồi bấm vào từng ý để xem đáp án. Ý nào mình đã viết được thì đánh dấu nhé.</p>
+  <p class="intro">Em viết hoặc bấm mic để đọc câu trả lời, rồi bấm “Nộp câu này”. Sau đó bấm vào từng ý để xem đáp án, ý nào mình đã viết được thì đánh dấu nhé.</p>
 
   <div class="score">
     <span id="score-text" aria-live="polite"></span>
@@ -116,7 +122,7 @@
 
   <div class="finish">
     <p id="message" aria-live="polite"></p>
-    <button type="button" class="plain" id="reset">Làm lại từ đầu</button>
+    <button type="button" class="plain" id="reset">Làm lại cả bài</button>
   </div>
 </main>
 
@@ -153,11 +159,13 @@ const QUESTIONS = [
 
 const STORAGE_KEY = 'tin-hoc-4-tu-luan-an-y';
 const TOTAL_IDEAS = QUESTIONS.reduce((sum, question) => sum + question.ideas.length, 0);
+const RESET_ONE_LABEL = 'Làm lại câu này';
 const byId = (id) => document.getElementById(id);
 
 const createState = () =>
   QUESTIONS.map((question) => ({
     text: '',
+    submitted: false,
     revealed: question.ideas.map(() => false),
     checked: question.ideas.map(() => false),
   }));
@@ -172,7 +180,10 @@ function loadState() {
         typeof item.text === 'string' &&
         item.revealed?.length === QUESTIONS[i].ideas.length &&
         item.checked?.length === QUESTIONS[i].ideas.length);
-    return isValid ? saved : createState();
+    // Bài lưu từ bản cũ chưa có trạng thái nộp: coi là đã nộp nếu đã mở đáp án.
+    return isValid
+      ? saved.map((item) => ({ ...item, submitted: item.submitted ?? item.revealed.includes(true) }))
+      : createState();
   } catch {
     return createState();
   }
@@ -202,7 +213,7 @@ const MIC_ERRORS = {
 let dictation = null; // Mỗi lúc chỉ nghe cho một ô trả lời.
 
 function setMicState(q, isListening, status) {
-  const section = document.querySelector(`[data-question="${q}"]`);
+  const section = getSection(q);
   section.querySelector('[data-mic]').classList.toggle('listening', isListening);
   section.querySelector('[data-mic] span').textContent = isListening ? 'Dừng đọc' : MIC_LABEL;
   section.querySelector('.mic-status').textContent = status;
@@ -283,7 +294,12 @@ function renderQuestions() {
         </button>
         <p class="mic-status" aria-live="polite"></p>
       </div>
-      <div class="answer">
+      <div class="actions">
+        <button type="button" data-submit>Nộp câu này</button>
+        <button type="button" class="plain" data-reset>${RESET_ONE_LABEL}</button>
+        <p class="note" aria-live="polite"></p>
+      </div>
+      <div class="answer" tabindex="-1">
         <p>Đáp án có ${question.ideas.length} ý</p>
         <ul>${question.ideas.map((idea, i) => `
           <li>
@@ -294,16 +310,28 @@ function renderQuestions() {
       </div>
     </section>`).join('');
 
-  state.forEach((item, q) => {
-    const section = document.querySelector(`[data-question="${q}"]`);
-    section.querySelector('textarea').value = item.text;
-    section.querySelector('.dictation').hidden = !SpeechRecognitionApi;
-    section.querySelectorAll('[data-idea]').forEach((box, i) => { box.checked = item.checked[i]; });
-  });
+  QUESTIONS.forEach((_, q) => fillQuestion(q));
   update();
 }
 
+const getSection = (q) => document.querySelector(`[data-question="${q}"]`);
+
+/** Đưa dữ liệu của một câu từ state lên màn hình. */
+function fillQuestion(q) {
+  const section = getSection(q);
+  section.querySelector('textarea').value = state[q].text;
+  section.querySelectorAll('[data-idea]').forEach((box, i) => { box.checked = state[q].checked[i]; });
+}
+
+function setNote(q, message, isDone = false) {
+  const note = getSection(q).querySelector('.note');
+  note.textContent = message;
+  note.classList.toggle('done', isDone);
+}
+
 function getMessage(score) {
+  const waitingCount = state.filter((item) => !item.submitted).length;
+  if (waitingCount > 0) return `Còn ${waitingCount} câu chưa nộp.`;
   const hiddenCount = state.flatMap((item) => item.revealed).filter((isRevealed) => !isRevealed).length;
   if (hiddenCount > 0) return `Còn ${hiddenCount} ý chưa mở.`;
   if (score === TOTAL_IDEAS) return 'Tuyệt vời! Em đã nêu được đủ tất cả các ý.';
@@ -317,7 +345,12 @@ function update() {
   byId('score-bar').value = score;
   byId('message').textContent = getMessage(score);
   state.forEach((item, q) => {
-    const section = document.querySelector(`[data-question="${q}"]`);
+    const section = getSection(q);
+    section.querySelector('textarea').readOnly = item.submitted;
+    section.querySelector('.dictation').hidden = item.submitted || !SpeechRecognitionApi;
+    section.querySelector('[data-submit]').hidden = item.submitted;
+    section.querySelector('.answer').hidden = !item.submitted;
+    if (item.submitted) setNote(q, 'Đã nộp', true);
     section.querySelectorAll('.answer li').forEach((row, i) => {
       row.querySelector('button').hidden = item.revealed[i];
       row.querySelector('label').hidden = !item.revealed[i];
@@ -331,6 +364,7 @@ byId('questions').addEventListener('input', (event) => {
   if (event.target.matches('textarea')) {
     if (dictation?.q === q) cancelDictation(); // Bé gõ tay thì ngừng nghe để không ghi đè chữ.
     state[q].text = event.target.value;
+    setNote(q, '');
     saveState();
   } else {
     state[q].checked[Number(event.target.dataset.idea)] = event.target.checked;
@@ -338,34 +372,72 @@ byId('questions').addEventListener('input', (event) => {
   }
 });
 
-byId('questions').addEventListener('click', (event) => {
-  const section = event.target.closest('[data-question]');
-  if (event.target.closest('[data-mic]')) {
-    toggleDictation(Number(section.dataset.question));
+function submitQuestion(q) {
+  cancelDictation();
+  if (state[q].text.trim() === '') {
+    setNote(q, 'Em trả lời câu này trước rồi mới nộp nhé.');
+    byId(`text-${q}`).focus();
     return;
   }
-  if (!event.target.matches('[data-reveal]')) return;
-  const i = Number(event.target.dataset.reveal);
-  state[Number(section.dataset.question)].revealed[i] = true;
+  state[q].submitted = true;
   update();
-  section.querySelector(`[data-idea="${i}"]`).focus();
-});
+  getSection(q).querySelector('.answer').focus({ preventScroll: true });
+}
 
-// Bấm hai lần mới xóa, để bé không lỡ tay làm mất bài.
-const resetButton = byId('reset');
-const RESET_LABEL = resetButton.textContent;
-resetButton.addEventListener('click', () => {
-  if (resetButton.textContent === RESET_LABEL) {
-    resetButton.textContent = 'Bấm lần nữa để xóa bài';
-    return;
-  }
-  resetButton.textContent = RESET_LABEL;
+function resetQuestion(q) {
+  cancelDictation();
+  state[q] = createState()[q];
+  fillQuestion(q);
+  setNote(q, '');
+  update();
+  byId(`text-${q}`).focus();
+}
+
+function resetAll() {
   cancelDictation();
   state = createState();
   renderQuestions();
   window.scrollTo(0, 0);
+}
+
+function revealIdea(q, i) {
+  state[q].revealed[i] = true;
+  update();
+  getSection(q).querySelector(`[data-idea="${i}"]`).focus();
+}
+
+/** Phải bấm hai lần mới xóa, để bé không lỡ tay làm mất bài. */
+function confirmThen(button, action) {
+  if (button.dataset.label) {
+    button.textContent = button.dataset.label;
+    delete button.dataset.label;
+    action();
+    return;
+  }
+  button.dataset.label = button.textContent;
+  button.textContent = 'Bấm lần nữa để xóa';
+  button.addEventListener('blur', () => {
+    if (!button.dataset.label) return;
+    button.textContent = button.dataset.label;
+    delete button.dataset.label;
+  }, { once: true });
+}
+
+byId('questions').addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  button.focus(); // Safari không tự focus nút khi bấm.
+  const q = Number(button.closest('[data-question]').dataset.question);
+  if (button.matches('[data-mic]')) toggleDictation(q);
+  else if (button.matches('[data-submit]')) submitQuestion(q);
+  else if (button.matches('[data-reset]')) confirmThen(button, () => resetQuestion(q));
+  else if (button.matches('[data-reveal]')) revealIdea(q, Number(button.dataset.reveal));
 });
-resetButton.addEventListener('blur', () => { resetButton.textContent = RESET_LABEL; });
+
+byId('reset').addEventListener('click', (event) => {
+  event.currentTarget.focus();
+  confirmThen(event.currentTarget, resetAll);
+});
 
 renderQuestions();
 </script>
