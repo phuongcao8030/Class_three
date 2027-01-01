@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiểm tra Tin học lớp 4</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #2b2a6b; --ink-soft: #5d5c8a; --paper: #fff; --page: #eef2fb; --grid: #dbe3f5;
+    --line: #c4cde6; --pick: #e6e9ff; --wrong: #b3261e; --wrong-bg: #fdecea; --right: #1b6b3a; --right-bg: #e5f5ea;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; padding: 24px 16px 120px; color: var(--ink);
+    background: var(--page) linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 24px 24px;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    font: 18px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+  main, .bar__inner { max-width: 760px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 30px; line-height: 1.2; }
+  .intro { margin: 0 0 24px; color: var(--ink-soft); }
+  .card { margin: 0 0 16px; padding: 18px 20px; border: 2px solid var(--line); border-radius: 12px; background: var(--paper); min-width: 0; }
+  .card__title { margin: 0 0 12px; font-size: 18px; font-weight: 600; }
+  .card__number { display: block; color: var(--ink-soft); font-size: 15px; }
+  .option { display: flex; gap: 12px; align-items: flex-start; margin-top: 8px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 8px; cursor: pointer; }
+  .option:hover { border-color: var(--ink-soft); }
+  .option:has(input:checked) { border-color: var(--ink); background: var(--pick); }
+  .option input { flex: none; width: 20px; height: 20px; margin: 4px 0 0; accent-color: var(--ink); }
+  .option__letter { font-weight: 600; }
+  .pair { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 4px 12px; align-items: center; margin-top: 10px; }
+  .pair label { font-weight: 600; }
+  select { width: 100%; min-height: 46px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; }
+  :focus-visible { outline: 3px solid #f0a020; outline-offset: 2px; }
+  button { min-height: 48px; padding: 8px 24px; border: 2px solid var(--ink); border-radius: 8px; background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button.secondary { background: var(--paper); color: var(--ink); }
+  .verdict { margin: 14px 0 0; font-weight: 600; }
+  .verdict:empty { display: none; }
+
+  .graded .option, .graded select { cursor: default; opacity: 1; }
+  .graded .option:hover:not(.is-right):not(.is-wrong) { border-color: var(--line); }
+  .card.is-wrong { border-color: var(--wrong); background: var(--wrong-bg); }
+  .card.is-wrong .option, .card.is-wrong select { background: var(--paper); }
+  .card.is-wrong .verdict { color: var(--right); }
+  .card.is-right .verdict { color: var(--right); }
+  .card .option.is-right, .card select.is-right { border-color: var(--right); background: var(--right-bg); }
+  .card .option.is-wrong, .card select.is-wrong { border-color: var(--wrong); background: var(--wrong-bg); color: var(--wrong); }
+  .option.is-wrong .option__text { text-decoration: line-through; }
+  .pair__fix { grid-column: 2; color: var(--right); font-weight: 600; }
+  .pair__fix:empty { display: none; }
+
+  .result { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; margin-bottom: 24px; padding: 20px; border: 2px solid var(--wrong); border-radius: 12px; background: var(--paper); }
+  .result__score { color: var(--wrong); font-size: 56px; font-weight: 700; line-height: 1; white-space: nowrap; }
+  .result__score small { font-size: 24px; }
+  .result__text { flex: 1 1 240px; }
+  .result__text p { margin: 0; }
+  .result a { display: inline-block; margin: 6px 6px 0 0; padding: 4px 12px; border-radius: 6px; background: var(--wrong-bg); color: var(--wrong); font-weight: 600; }
+
+  .bar { position: fixed; inset: auto 0 0; padding: 12px 16px; border-top: 2px solid var(--line); background: var(--paper); }
+  .bar__inner { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .bar__status { flex: 1 1 180px; }
+  @media (max-width: 480px) {
+    h1 { font-size: 25px; }
+    .pair { grid-template-columns: minmax(0, 1fr); }
+    .pair__fix { grid-column: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Kiểm tra Tin học lớp 4</h1>
+  <p class="intro">25 câu, thang điểm 10. Em đọc kỹ từng câu rồi chọn đáp án đúng nhất.</p>
+  <section class="result" id="result" tabindex="-1" aria-label="Kết quả" hidden></section>
+  <form id="quiz" autocomplete="off" novalidate></form>
+</main>
+<div class="bar"><div class="bar__inner">
+  <span class="bar__status" id="status" aria-live="polite"></span>
+  <button type="button" class="secondary" id="continue" hidden>Làm tiếp</button>
+  <button type="submit" form="quiz" id="submit">Nộp bài</button>
+  <button type="button" id="retry" hidden>Làm lại</button>
+</div></div>
+
+<script>
+'use strict';
+
+/* DỮ LIỆU: trong "options", đáp án ĐẦU TIÊN luôn là đáp án đúng. Trang tự đảo thứ tự khi hiển thị. */
+const QUESTIONS = [
+  { text: 'Để tìm kiếm thông tin về HỌC TOÁN LỚP 4 trên Internet, em chọn phần mềm nào?',
+    options: ['Trình duyệt Google Chrome', 'Messenger', 'Windows', 'Phần mềm gõ bàn phím'] },
+  { text: 'Những bộ phận có thể nhìn thấy và cầm nắm được của máy tính được gọi là ...',
+    options: ['Phần cứng', 'Phần mềm', 'Thông tin', 'Dữ liệu'] },
+  { text: 'Hành vi nào không an toàn khi sử dụng Internet?',
+    options: ['Chia sẻ thông tin cá nhân lên mạng', 'Tìm tài liệu học tập', 'Xem thông tin phù hợp lứa tuổi', 'Xem tranh ảnh danh lam thắng cảnh'] },
+  { text: 'Khi gõ bàn phím, các ngón tay cần được đặt trên ... của bàn phím.',
+    options: ['Hàng phím cơ sở', 'Hàng phím số', 'Hàng phím trên', 'Hàng phím dưới'] },
+  { text: 'Để tìm kiếm thông tin trên Internet, em thường sử dụng ...',
+    options: ['Công cụ tìm kiếm', 'Máy tính bỏ túi', 'Phần mềm vẽ', 'Trình chiếu'] },
+  { text: 'Để sắp xếp các tệp cùng loại một cách khoa học, em có thể tạo ... để chứa chúng.',
+    options: ['Thư mục', 'Màn hình', 'Bàn phím', 'Con chuột'] },
+  { text: 'Dải lệnh nào dùng để tạo hiệu ứng chuyển trang trình chiếu?',
+    options: ['Transition', 'Animation', 'Insert', 'View'] },
+  { text: 'Khi sử dụng phần mềm có bản quyền hoặc phần mềm được cấp phép, em cần tuân thủ ... sử dụng phần mềm.',
+    options: ['Quy định', 'Sở thích', 'Trò chơi', 'Mật khẩu'] },
+  { text: 'Nối tên thiết bị với chức năng tương ứng.',
+    pairs: [['Bàn phím', 'Nhập thông tin'], ['Màn hình', 'Hiển thị thông tin'], ['Chuột', 'Điều khiển con trỏ'], ['Máy in', 'In thông tin ra giấy']] },
+  { text: 'Nối tên phím với chức năng tương ứng.',
+    pairs: [['Enter', 'Xuống dòng hoặc xác nhận lệnh'], ['Spacebar', 'Tạo khoảng trắng'], ['Backspace', 'Xóa kí tự bên trái con trỏ'], ['Shift', 'Viết chữ hoa tạm thời']] },
+  { text: 'Đâu là ví dụ về phần mềm máy tính?',
+    options: ['Phần mềm trình chiếu', 'Bàn phím', 'Màn hình', 'Chuột máy tính'] },
+  { text: 'Thiết bị nào dưới đây thuộc phần cứng máy tính?',
+    options: ['Chuột máy tính', 'Phần mềm soạn thảo văn bản', 'Trò chơi trên máy tính', 'Tập tin hình ảnh'] },
+  { text: 'Phát biểu nào sau đây đúng?',
+    options: ['Phần cứng và phần mềm phối hợp với nhau để máy tính hoạt động.', 'Phần cứng là các chương trình máy tính.', 'Phần mềm là những bộ phận có thể cầm nắm được.', 'Máy tính chỉ cần phần cứng, không cần phần mềm.'] },
+  { text: 'Khi luyện gõ bàn phím, tư thế ngồi đúng là tư thế nào?',
+    options: ['Ngồi thẳng lưng, mắt nhìn màn hình với khoảng cách phù hợp.', 'Lưng cong, mắt sát màn hình.', 'Nằm trên bàn để gõ phím.', 'Ngồi nghiêng người, hai tay đặt tùy ý.'] },
+  { text: 'Việc nào sau đây không phù hợp khi em sử dụng Internet?',
+    options: ['Chơi hoặc xem trò chơi bạo lực', 'Đọc thêm thông tin bài học', 'Xem phim hoạt hình', 'Xem hình ảnh các danh lam, thắng cảnh'] },
+  { text: 'Khi gõ bàn phím, em nên làm gì để nâng cao hiệu quả?',
+    options: ['Sử dụng đúng các ngón tay theo quy định và luyện tập thường xuyên.', 'Chỉ dùng một ngón tay để gõ.', 'Nhìn liên tục vào bàn phím.', 'Gõ thật nhanh dù thường xuyên mắc lỗi.'] },
+  { text: 'Thông tin trên một trang web có thể được thể hiện dưới những dạng nào?',
+    options: ['Văn bản, hình ảnh, âm thanh và video', 'Chỉ có văn bản', 'Chỉ có hình ảnh', 'Chỉ có âm thanh'] },
+  { text: 'Lệnh nào dùng để xóa tệp/thư mục?',
+    options: ['Delete', 'Rename', 'Move to', 'Copy to'] },
+  { text: 'Khi đọc thông tin trên một trang web, em nhìn thấy dòng chữ có thể nháy chuột để mở một trang khác. Dòng chữ đó thường được gọi là gì?',
+    options: ['Siêu liên kết', 'Thư mục', 'Tệp tin', 'Bàn phím'] },
+  { text: 'Muốn tìm thông tin về cách chăm sóc cây xanh, từ khóa nào sau đây phù hợp nhất?',
+    options: ['Cách chăm sóc cây xanh', 'Máy tính', 'Trò chơi điện tử', 'Bàn phím máy tính'] },
+  { text: 'Khi tìm kiếm thông tin về một nhân vật lịch sử, em nhận được hai kết quả có nội dung khác nhau. Em nên làm gì?',
+    options: ['Đối chiếu thông tin từ các nguồn đáng tin cậy.', 'Chọn thông tin gây chú ý nhất.', 'Chọn kết quả có hình ảnh đẹp nhất.', 'Không cần kiểm tra nội dung.'] },
+  { text: 'Phần cứng và phần mềm có mối quan hệ như thế nào?',
+    options: ['Phần cứng và phần mềm phải kết hợp thì máy tính mới hoạt động.', 'Phần mềm hoạt động mà không cần phần cứng.', 'Phần cứng tự xử lí thông tin mà không cần phần mềm.', 'Cả hai đều không liên quan đến nhau.'] },
+  { text: 'Phát biểu nào sau đây đúng về tệp và thư mục?',
+    options: ['Thư mục dùng để chứa và sắp xếp các tệp, thư mục con.', 'Tệp luôn chứa được nhiều thư mục.', 'Thư mục không thể chứa tệp.', 'Tệp và thư mục hoàn toàn giống nhau.'] },
+  { text: 'Trong phần mềm trình chiếu, mỗi trang nội dung được gọi là gì?',
+    options: ['Trang chiếu', 'Trang web', 'Thư mục', 'Tệp âm thanh'] },
+  { text: 'Em đồng ý với ý kiến nào dưới đây?',
+    options: ['Vi phạm bản quyền phần mềm là đáng xấu hổ vì đó là một hình thức ăn cắp sản phẩm trí tuệ của người khác.', 'Phần mềm rất dễ sao chép được từ internet, do vậy không cần phải mua.', 'Khi mình không tự làm ra phần mềm thì có thể sử dụng phần mềm không cần xin phép.', 'Nếu mọi phần mềm làm ra đều miễn phí thì không khuyến khích được việc làm phần mềm, không phát triển được công nghệ thông tin.'] },
+];
+
+const MAX_SCORE = 10;
+const LETTERS = ['A', 'B', 'C', 'D'];
+const byId = (id) => document.getElementById(id);
+const form = byId('quiz');
+const statusText = byId('status');
+const resultBox = byId('result');
+let isGraded = false;
+
+function shuffle(items) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function create(tag, className = '', text = '') {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+/* ---------- Hiển thị ---------- */
+
+function renderOptions(card, question, index) {
+  shuffle(question.options).forEach((option, position) => {
+    const label = create('label', 'option');
+    const input = create('input');
+    input.type = 'radio';
+    input.name = `q${index}`;
+    input.value = option;
+    label.append(input, create('span', 'option__letter', `${LETTERS[position]}.`), create('span', 'option__text', option));
+    card.append(label);
+  });
+}
+
+function renderPairs(card, question, index) {
+  const answers = shuffle(question.pairs.map(([, right]) => right));
+  shuffle(question.pairs).forEach(([left, right], position) => {
+    const row = create('div', 'pair');
+    const label = create('label', '', left);
+    const select = create('select');
+    select.id = `q${index}-${position}`;
+    label.htmlFor = select.id;
+    select.dataset.answer = right;
+    select.add(new Option('Chọn chức năng', ''));
+    answers.forEach((answer) => select.add(new Option(answer, answer)));
+    row.append(label, select, create('div', 'pair__fix'));
+    card.append(row);
+  });
+}
+
+function renderQuiz() {
+  isGraded = false;
+  form.classList.remove('graded');
+  form.replaceChildren(...QUESTIONS.map((question, index) => {
+    const card = create('fieldset', 'card');
+    card.id = `cau-${index + 1}`;
+    const title = create('div', 'card__title');
+    title.id = `title-${index}`;
+    title.append(create('span', 'card__number', `Câu ${index + 1}`), question.text);
+    card.setAttribute('aria-labelledby', title.id);
+    card.append(title);
+    (question.pairs ? renderPairs : renderOptions)(card, question, index);
+    card.append(create('p', 'verdict'));
+    return card;
+  }));
+  resultBox.hidden = true;
+  byId('submit').hidden = false;
+  byId('submit').textContent = 'Nộp bài';
+  byId('retry').hidden = true;
+  byId('continue').hidden = true;
+  updateProgress();
+}
+
+/* ---------- Làm bài ---------- */
+
+function isAnswered(card) {
+  const selects = [...card.querySelectorAll('select')];
+  return selects.length > 0 ? selects.every((select) => select.value) : Boolean(card.querySelector('input:checked'));
+}
+
+const getUnanswered = () => [...form.children].filter((card) => !isAnswered(card));
+
+function updateProgress() {
+  statusText.textContent = `Đã làm ${QUESTIONS.length - getUnanswered().length}/${QUESTIONS.length} câu`;
+}
+
+function askBeforeSubmit(count) {
+  statusText.textContent = `Còn ${count} câu chưa làm xong. Em muốn nộp luôn không?`;
+  byId('submit').textContent = 'Nộp luôn';
+  byId('continue').hidden = false;
+}
+
+function cancelSubmit() {
+  byId('submit').textContent = 'Nộp bài';
+  byId('continue').hidden = true;
+  updateProgress();
+}
+
+/* ---------- Chấm điểm: mỗi hàm trả về tỉ lệ đúng từ 0 đến 1 ---------- */
+
+function gradeOptions(card, question) {
+  const [answer] = question.options;
+  let isCorrect = false;
+  card.querySelectorAll('.option').forEach((label) => {
+    const input = label.querySelector('input');
+    input.disabled = true;
+    if (input.value === answer) {
+      label.classList.add('is-right');
+      isCorrect = input.checked;
+    } else if (input.checked) {
+      label.classList.add('is-wrong');
+    }
+  });
+  if (!isCorrect) {
+    const prefix = card.querySelector('input:checked') ? '' : 'Em chưa làm câu này. ';
+    card.querySelector('.verdict').textContent = `${prefix}Đáp án đúng: ${answer}`;
+  }
+  return isCorrect ? 1 : 0;
+}
+
+function gradePairs(card) {
+  const selects = [...card.querySelectorAll('select')];
+  let correctCount = 0;
+  selects.forEach((select) => {
+    const isCorrect = select.value === select.dataset.answer;
+    select.disabled = true;
+    select.classList.add(isCorrect ? 'is-right' : 'is-wrong');
+    if (isCorrect) correctCount += 1;
+    else select.parentElement.querySelector('.pair__fix').textContent = `Đáp án đúng: ${select.dataset.answer}`;
+  });
+  if (correctCount < selects.length) {
+    card.querySelector('.verdict').textContent = `Em nối đúng ${correctCount}/${selects.length} cặp.`;
+  }
+  return correctCount / selects.length;
+}
+
+function gradeQuiz() {
+  isGraded = true;
+  form.classList.add('graded');
+  const wrongNumbers = [];
+  let total = 0;
+  [...form.children].forEach((card, index) => {
+    const question = QUESTIONS[index];
+    const ratio = question.pairs ? gradePairs(card) : gradeOptions(card, question);
+    const isCorrect = ratio === 1;
+    total += ratio;
+    card.classList.add(isCorrect ? 'is-right' : 'is-wrong');
+    if (isCorrect) card.querySelector('.verdict').textContent = 'Đúng rồi!';
+    else wrongNumbers.push(index + 1);
+  });
+  showResult((total / QUESTIONS.length) * MAX_SCORE, wrongNumbers);
+}
+
+function getComment(score) {
+  if (score === MAX_SCORE) return 'Xuất sắc! Em làm đúng hết rồi.';
+  if (score >= 8) return 'Rất tốt! Em xem lại vài câu sai nhé.';
+  if (score >= 5) return 'Khá ổn! Em ôn lại các câu sai rồi làm lại nhé.';
+  return 'Em đọc kỹ đáp án đúng bên dưới rồi thử lại nhé.';
+}
+
+function showResult(score, wrongNumbers) {
+  const scoreText = score.toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+  const correctCount = QUESTIONS.length - wrongNumbers.length;
+  const scoreBox = create('div', 'result__score', scoreText);
+  scoreBox.append(create('small', '', `/${MAX_SCORE}`));
+  const details = create('div', 'result__text');
+  details.append(create('p', '', getComment(score)), create('p', '', `Đúng ${correctCount}/${QUESTIONS.length} câu.${wrongNumbers.length ? ' Câu sai:' : ''}`));
+  wrongNumbers.forEach((number) => {
+    const link = create('a', '', `Câu ${number}`);
+    link.href = `#cau-${number}`;
+    details.append(link);
+  });
+  resultBox.replaceChildren(scoreBox, details);
+  resultBox.hidden = false;
+  statusText.textContent = `Em được ${scoreText}/${MAX_SCORE} điểm`;
+  byId('submit').hidden = true;
+  byId('continue').hidden = true;
+  byId('retry').hidden = false;
+  resultBox.focus({ preventScroll: true });
+  window.scrollTo({ top: 0 });
+}
+
+/* ---------- Sự kiện ---------- */
+
+form.addEventListener('change', cancelSubmit);
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (isGraded) return;
+  const unansweredCount = getUnanswered().length;
+  const isConfirmed = !byId('continue').hidden;
+  if (unansweredCount > 0 && !isConfirmed) askBeforeSubmit(unansweredCount);
+  else gradeQuiz();
+});
+byId('continue').addEventListener('click', () => {
+  const [firstCard] = getUnanswered();
+  cancelSubmit();
+  firstCard.scrollIntoView({ block: 'center' });
+  firstCard.querySelector('input, select').focus({ preventScroll: true });
+});
+byId('retry').addEventListener('click', () => {
+  renderQuiz();
+  window.scrollTo({ top: 0 });
+});
+
+renderQuiz();
+</script>
+</body>
+</html>
