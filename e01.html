@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test tiếng Anh: dịch từ Việt sang Anh</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/600.css">
+<style>
+  :root {
+    --ink: #0b4a52;
+    --text: #1d3034;
+    --muted: #4c666b;
+    --desk: #d3ecec;
+    --line: #9fc9cc;
+    --good: #14713f; --good-bg: #dff5e6;
+    --bad: #b3262d;  --bad-bg: #fde7e7;
+    --mark: #ffdf6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: var(--desk); color: var(--text); font: 400 18px/1.5 'Be Vietnam Pro', system-ui, 'Segoe UI', sans-serif; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1, h2 { margin: 0; color: var(--ink); font-family: 'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif; font-weight: 700; line-height: 1.25; }
+  h1 { font-size: clamp(28px, 6vw, 40px); text-wrap: balance; }
+  h2 { margin-bottom: 8px; font-size: 24px; }
+  p { margin: 0; }
+  .intro { margin: 4px 0 20px; color: var(--muted); }
+
+  .result { margin-bottom: 20px; padding: 18px 24px; border-radius: 16px; background: var(--ink); color: #fff; }
+  .result strong { display: block; font: 700 30px/1.3 'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif; }
+
+  .group { margin-bottom: 20px; padding: 22px 24px 12px; border-radius: 16px; background: #fff; }
+  .row { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) 150px; gap: 4px 12px; align-items: center; padding: 10px 0; }
+  .row label { font-weight: 600; }
+
+  /* Dòng kẻ bốn li như vở tập viết tiếng Anh */
+  input {
+    width: 100%; height: 56px; padding: 0 14px;
+    border: 2px solid var(--line); border-radius: 8px;
+    color: var(--ink); font: inherit; font-size: 22px;
+    background:
+      linear-gradient(transparent 12px, #c6e0e2 12px 13px, transparent 13px 36px, #ef9a9a 36px 37px, transparent 37px) #fff;
+  }
+  :focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+  .row.correct input { border-color: var(--good); background: var(--good-bg); color: var(--good); font-weight: 600; }
+  .row.wrong input { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); text-decoration: line-through; }
+
+  .row.correct input, .row.wrong input { grid-column: 2 / -1; }
+  .peek { min-height: 56px; padding: 4px 8px; border: 2px dashed var(--line); background: #eef7f7; color: var(--ink); font-size: 16px; }
+  .peek:hover { border-color: var(--ink); background: #dceeee; }
+  .peek[aria-expanded="true"] { line-height: 1.2; border: 2px solid var(--good); background: var(--good-bg); color: var(--good); font-size: 19px; }
+
+  .feedback { grid-column: 2 / -1; font-size: 17px; }
+  .feedback:empty { display: none; }
+  .row.correct .feedback { color: var(--good); }
+  .row.wrong .feedback { padding: 6px 14px; border-radius: 8px; background: var(--good-bg); color: var(--good); }
+  .feedback b { font-size: 21px; font-weight: 600; }
+  .feedback mark { background: var(--mark); color: inherit; border-radius: 3px; }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  button { min-height: 52px; padding: 8px 26px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { background: #12656f; }
+  button.plain { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+  button.plain:hover { background: #bcdfe0; }
+  .status { flex: 1 1 200px; font-weight: 600; color: var(--ink); }
+  [hidden] { display: none !important; }
+
+  @media (max-width: 560px) {
+    .group { padding: 18px 16px 8px; }
+    .row { grid-template-columns: minmax(0, 1fr) 128px; gap: 4px 8px; }
+    .row label, .feedback, .row.correct input, .row.wrong input { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Viết các từ sau bằng tiếng Anh</h1>
+  <p class="intro">Em viết từ tiếng Anh vào ô bên cạnh, làm xong thì bấm “Nộp bài”. Từ nào chưa nhớ thì bấm “Xem đáp án”.</p>
+
+  <section class="result" id="result" tabindex="-1" hidden>
+    <strong id="score"></strong>
+    <span id="comment"></span>
+  </section>
+
+  <form id="test" novalidate>
+    <div id="groups"></div>
+    <div class="actions">
+      <button type="submit" id="submit">Nộp bài</button>
+      <button type="button" id="retry-wrong" hidden>Làm lại câu sai</button>
+      <button type="button" id="retry-all" class="plain" hidden>Làm lại cả bài</button>
+      <p class="status" id="status" aria-live="polite"></p>
+    </div>
+  </form>
+</main>
+
+<script>
+'use strict';
+
+// Muốn thêm hoặc sửa từ: chỉ cần thay đổi danh sách này.
+// Đáp án đầu tiên là đáp án hiện ra; các đáp án sau cũng được tính đúng.
+const GROUPS = [
+  {
+    title: 'Môn học',
+    words: [
+      { vi: 'Môn Tiếng Việt', en: ['Vietnamese'] },
+      { vi: 'Môn Tiếng Anh', en: ['English'] },
+      { vi: 'Môn Toán', en: ['maths', 'math', 'mathematics'] },
+      { vi: 'Môn Khoa học', en: ['science'] },
+      { vi: 'Môn Mĩ thuật', en: ['art', 'arts', 'fine art', 'fine arts'] },
+      { vi: 'Môn Âm nhạc', en: ['music'] },
+      { vi: 'Môn Tin học', en: ['IT', 'ICT', 'information technology', 'computer science', 'computing', 'informatics'] },
+      { vi: 'Môn Lịch sử và Địa lí', en: ['history and geography', 'geography and history'] },
+    ],
+  },
+  {
+    title: 'Đồ ăn và thức uống',
+    words: [
+      { vi: 'Khoai tây chiên', en: ['chips', 'french fries', 'fries', 'fried potatoes'] },
+      { vi: 'Nho', en: ['grapes', 'grape'] },
+      { vi: 'Nước', en: ['water'] },
+    ],
+  },
+  {
+    title: 'Các ngày trong tuần',
+    words: [
+      { vi: 'Thứ Hai', en: ['Monday'] },
+      { vi: 'Thứ Ba', en: ['Tuesday'] },
+      { vi: 'Thứ Tư', en: ['Wednesday'] },
+      { vi: 'Thứ Năm', en: ['Thursday'] },
+      { vi: 'Thứ Sáu', en: ['Friday'] },
+      { vi: 'Thứ Bảy', en: ['Saturday'] },
+      { vi: 'Chủ nhật', en: ['Sunday'] },
+    ],
+  },
+];
+
+const PEEK_LABEL = 'Xem đáp án';
+const STORAGE_KEY = 'test-tieng-anh-1';
+const WORDS = GROUPS.flatMap((group) => group.words);
+const byId = (id) => document.getElementById(id);
+const createState = () => WORDS.map(() => ({ text: '', isCorrect: null })); // null = chưa chấm
+
+/* ---------- Lưu bài trên trình duyệt ---------- */
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    const isValid = Array.isArray(saved) && saved.length === WORDS.length &&
+      saved.every((item) => typeof item?.text === 'string' && [true, false, null].includes(item.isCorrect));
+    return isValid ? saved : createState();
+  } catch {
+    return createState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Trình duyệt không cho lưu: bài vẫn làm được, chỉ mất khi tải lại trang.
+  }
+}
+
+let state = loadState();
+
+/* ---------- Chấm bài ---------- */
+
+const tidy = (text) => text.replace(/&/g, ' and ').replace(/[.,!?]/g, ' ').replace(/\s+/g, ' ').trim();
+const normalize = (text) => tidy(text).toLowerCase();
+
+const findAnswer = (text, word) => word.en.find((answer) => normalize(answer) === normalize(text));
+
+/** Với mỗi chữ cái của đáp án: true nếu bé đã viết đúng chữ đó (dãy con chung dài nhất). */
+function getMatchedLetters(answer, text) {
+  const a = answer.toLowerCase();
+  const b = normalize(text);
+  const length = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      length[i][j] = a[i] === b[j] ? length[i + 1][j + 1] + 1 : Math.max(length[i + 1][j], length[i][j + 1]);
+    }
+  }
+  const matched = Array(a.length).fill(false);
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (a[i] === b[j]) { matched[i] = true; i++; j++; }
+    else if (length[i + 1][j] >= length[i][j + 1]) i++;
+    else j++;
+  }
+  return matched;
+}
+
+/* ---------- Hiển thị ---------- */
+
+const getRow = (index) => document.querySelector(`[data-index="${index}"]`);
+
+function renderGroups() {
+  let index = 0;
+  byId('groups').innerHTML = GROUPS.map((group) => `
+    <section class="group">
+      <h2>${group.title}</h2>
+      ${group.words.map((word) => {
+        const i = index++;
+        return `
+        <div class="row" data-index="${i}">
+          <label for="word-${i}">${i + 1}. ${word.vi}</label>
+          <input id="word-${i}" type="text" lang="en" aria-describedby="feedback-${i}"
+            autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+          <button type="button" class="peek" aria-expanded="false" aria-label="Xem đáp án câu ${i + 1}">${PEEK_LABEL}</button>
+          <p class="feedback" id="feedback-${i}"></p>
+        </div>`;
+      }).join('')}
+    </section>`).join('');
+}
+
+/** Hiện đáp án đúng; tô vàng những chữ cái bé viết thiếu hoặc sai. */
+function showCorrection(feedback, word, text) {
+  const answer = word.en[0];
+  const matched = getMatchedLetters(answer, text);
+  const isNearMiss = matched.filter(Boolean).length >= answer.length / 2;
+  const correct = document.createElement('b');
+  correct.lang = 'en';
+  for (const [i, letter] of [...answer].entries()) {
+    const node = isNearMiss && !matched[i] ? document.createElement('mark') : document.createElement('span');
+    node.textContent = letter;
+    correct.append(node);
+  }
+  feedback.append(text.trim() === '' ? 'Chưa trả lời. Đáp án: ' : 'Đáp án đúng: ', correct);
+}
+
+/** Bấm lần đầu hiện đáp án ngay trên nút, bấm lần nữa thì ẩn lại. */
+function setPeek(index, isOpen) {
+  const button = getRow(index).querySelector('.peek');
+  const answer = WORDS[index].en[0];
+  button.setAttribute('aria-expanded', String(isOpen));
+  button.setAttribute('aria-label', isOpen ? `Đáp án câu ${index + 1}: ${answer}. Bấm để ẩn` : `Xem đáp án câu ${index + 1}`);
+  button.textContent = isOpen ? answer : PEEK_LABEL;
+}
+
+function getPraise(word, text) {
+  const answer = findAnswer(text, word);
+  const needsCapital = answer !== answer.toLowerCase() && tidy(text) !== answer;
+  return needsCapital ? `✓ Đúng rồi! Nhớ viết hoa: ${answer}` : '✓ Đúng rồi!';
+}
+
+function update() {
+  state.forEach((item, i) => {
+    const row = getRow(i);
+    const input = row.querySelector('input');
+    const feedback = row.querySelector('.feedback');
+    row.classList.toggle('correct', item.isCorrect === true);
+    row.classList.toggle('wrong', item.isCorrect === false);
+    if (input.value !== item.text) input.value = item.text;
+    input.readOnly = item.isCorrect !== null;
+    row.querySelector('.peek').hidden = item.isCorrect !== null; // Chấm xong đã có đáp án bên dưới.
+    feedback.textContent = '';
+    if (item.isCorrect === true) feedback.textContent = getPraise(WORDS[i], item.text);
+    if (item.isCorrect === false) showCorrection(feedback, WORDS[i], item.text);
+  });
+
+  const isGraded = state.every((item) => item.isCorrect !== null);
+  const score = state.filter((item) => item.isCorrect).length;
+  byId('submit').hidden = isGraded;
+  byId('retry-wrong').hidden = !isGraded || score === WORDS.length;
+  byId('retry-all').hidden = !isGraded;
+  byId('result').hidden = !isGraded;
+  byId('score').textContent = `Đúng ${score}/${WORDS.length} từ`;
+  byId('comment').textContent = score === WORDS.length
+    ? 'Tuyệt vời! Em viết đúng hết rồi.'
+    : 'Xem đáp án màu xanh ở những từ sai. Chữ cái tô vàng là chỗ em viết thiếu hoặc nhầm.';
+  saveState();
+}
+
+/* ---------- Thao tác ---------- */
+
+function grade() {
+  if (state.every((item) => item.text.trim() === '')) {
+    byId('status').textContent = 'Em viết câu trả lời trước rồi mới nộp nhé.';
+    byId('word-0').focus();
+    return;
+  }
+  state.forEach((item, i) => { item.isCorrect = findAnswer(item.text, WORDS[i]) !== undefined; });
+  state.forEach((_, i) => setPeek(i, false));
+  byId('status').textContent = '';
+  update();
+  byId('result').focus({ preventScroll: true });
+  byId('result').scrollIntoView({ block: 'start' });
+}
+
+function retry(shouldClear) {
+  state = state.map((item) => (shouldClear(item) ? { text: '', isCorrect: null } : item));
+  update();
+  byId(`word-${state.findIndex((item) => item.isCorrect === null)}`).focus();
+}
+
+renderGroups();
+update();
+
+byId('groups').addEventListener('input', (event) => {
+  state[Number(event.target.closest('[data-index]').dataset.index)].text = event.target.value;
+  byId('status').textContent = '';
+  saveState();
+});
+
+byId('groups').addEventListener('click', (event) => {
+  const button = event.target.closest('.peek');
+  if (!button) return;
+  setPeek(Number(button.closest('[data-index]').dataset.index), button.getAttribute('aria-expanded') === 'false');
+});
+
+// Enter chuyển sang ô tiếp theo, tránh nộp bài khi chưa làm xong.
+byId('groups').addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.isComposing) return;
+  event.preventDefault();
+  const inputs = [...document.querySelectorAll('#groups input:not([readonly])')];
+  (inputs[inputs.indexOf(event.target) + 1] ?? byId('submit')).focus();
+});
+
+byId('test').addEventListener('submit', (event) => {
+  event.preventDefault();
+  grade();
+});
+byId('retry-wrong').addEventListener('click', () => retry((item) => !item.isCorrect));
+byId('retry-all').addEventListener('click', () => retry(() => true));
+</script>
+</body>
+</html>
