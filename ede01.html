@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ôn thi tiếng Anh</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/600.css">
+<style>
+  :root {
+    --ink: #0b4a52; --text: #1d3034; --muted: #4c666b;
+    --desk: #d3ecec; --line: #9fc9cc; --soft: #eef7f7;
+    --good: #14713f; --good-bg: #dff5e6;
+    --bad: #b3262d; --bad-bg: #fde7e7;
+    --mark: #ffdf6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: var(--desk); color: var(--text); font: 400 18px/1.55 'Be Vietnam Pro', system-ui, 'Segoe UI', sans-serif; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1, h2 { margin: 0; color: var(--ink); font-family: 'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif; font-weight: 700; line-height: 1.25; }
+  h1 { font-size: clamp(30px, 6vw, 42px); }
+  h2 { margin: 32px 0 12px; font-size: 25px; }
+  h3 { margin: 0 0 12px; font-size: 19px; font-weight: 600; }
+  p { margin: 0; }
+  .intro { margin: 4px 0 18px; color: var(--muted); }
+
+  .board { position: sticky; top: 8px; z-index: 1; padding: 12px 18px; border-radius: 14px; background: var(--ink); color: #fff; }
+  .board strong { font: 700 24px/1.3 'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif; }
+  .board nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .board a { display: grid; place-items: center; min-width: 36px; padding: 0 6px; height: 36px; border-radius: 8px; background: #2c6a72; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; }
+  .board a.extra { background: transparent; box-shadow: inset 0 0 0 2px #6fa3aa; }
+  .board #extra-summary { color: #b9dcdf; font-size: 16px; }
+  .board a.correct { background: #c9f2d6; color: #0d5a31; }
+  .board a.wrong { background: #ffd0d0; color: #93151c; }
+
+  .question { margin-bottom: 14px; padding: 20px 24px; border-radius: 16px; background: #fff; scroll-margin-top: 150px; }
+  .question.extra { background: var(--soft); border: 2px dashed var(--ink); }
+  .tag { display: inline-block; margin-bottom: 10px; padding: 2px 12px; border-radius: 6px; background: var(--mark); color: #4a3a00; font-size: 16px; font-weight: 600; }
+
+  .reading { margin-bottom: 14px; padding: 18px 24px; border-radius: 16px; background: #fff; font-size: 19px; line-height: 1.8; }
+  .evidence { display: block; color: var(--text); font-weight: 400; }
+
+  .option { display: flex; gap: 12px; margin-bottom: 8px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .option:has(:checked) { border-color: var(--ink); background: var(--soft); }
+  .option input { flex: none; width: 20px; height: 20px; margin: 4px 0 0; accent-color: var(--ink); }
+  .submitted .option { cursor: default; }
+  .option.correct, .submitted .option.correct { border-color: var(--good); background: var(--good-bg); color: var(--good); font-weight: 600; }
+  .option.wrong, .submitted .option.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); text-decoration: line-through; }
+
+  .words { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+  .words li { padding: 3px 12px; border-radius: 6px; background: #d9eeee; color: var(--ink); font-weight: 600; }
+
+  textarea, .blank { border: 2px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; }
+  textarea { display: block; width: 100%; padding: 10px 14px; font-size: 20px; resize: vertical; }
+  .blank { width: 126px; height: 40px; padding: 0 8px; text-align: center; font-weight: 600; }
+  .passage { line-height: 2.7; }
+  textarea.correct, .blank.correct { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+  textarea.wrong, .blank.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); text-decoration: line-through; }
+  .fix { margin-left: 6px; color: var(--good); font-weight: 600; }
+  :focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+
+  .feedback { margin-top: 12px; padding: 8px 14px; border-radius: 8px; font-weight: 600; }
+  .feedback:empty { display: none; }
+  .feedback.correct { background: var(--good-bg); color: var(--good); }
+  .feedback.wrong { background: var(--bad-bg); color: var(--bad); }
+  .feedback .answer { display: block; color: var(--good); font-size: 20px; }
+  .feedback mark { padding: 0 3px; border-radius: 3px; background: var(--mark); color: inherit; }
+
+  button { min-height: 48px; margin-top: 14px; padding: 8px 24px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { background: #12656f; }
+  button.plain { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+  button.plain:hover { background: #bcdfe0; }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) {
+    .board { position: static; } /* Màn hình nhỏ: không che bài khi bàn phím mở. */
+    .question { padding: 18px 16px; scroll-margin-top: 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ôn thi tiếng Anh</h1>
+  <p class="intro">Em làm từng câu rồi bấm “Nộp câu này”. Câu nào sai thì xem đáp án rồi làm lại nhé.</p>
+
+  <section class="board" aria-label="Bảng điểm">
+    <strong id="score" aria-live="polite"></strong>
+    <p id="summary"></p>
+    <p id="extra-summary"></p>
+    <nav id="index" aria-label="Đi tới từng câu"></nav>
+  </section>
+
+  <div id="sections"></div>
+  <button type="button" class="plain" id="reset-all">Làm lại cả bài</button>
+</main>
+
+<script>
+'use strict';
+
+/* Muốn thêm hoặc sửa câu hỏi: chỉ cần thay đổi danh sách SECTIONS.
+   - choice:   options là các lựa chọn, answer là vị trí đáp án đúng (A = 0, B = 1, C = 2).
+   - sentence: answers[0] là đáp án hiện ra, các câu sau cũng được tính đúng.
+   - cloze:    từ cần điền đặt trong dấu [ ].
+   Cả phần có extra: true thì không tính vào tổng điểm. reading là đoạn văn để đọc. */
+const TRUE_FALSE = ['T (True)', 'F (False)'];
+
+const SECTIONS = [
+  {
+    title: 'I. Chọn đáp án đúng',
+    questions: [
+      { type: 'choice', text: 'When do you have art?', options: ["It's in September.", 'I have it on Tuesdays.', 'I like art.'], answer: 1 },
+      { type: 'choice', text: "Where's your school?", options: ["It's in the village.", 'I was at the beach.', 'I study at school.'], answer: 0 },
+      { type: 'choice', text: 'Why do you like maths?', options: ['I have it on Mondays.', 'My favourite subject.', 'Because I want to be a maths teacher.'], answer: 2 },
+      { type: 'choice', text: 'Were you in the countryside last month?', options: ['No, I was.', 'Yes, I was.', 'Yes, I were.'], answer: 1 },
+    ],
+  },
+  {
+    title: 'II. Sắp xếp các từ thành câu đúng',
+    questions: [
+      { type: 'sentence', words: ['Sports', 'My', 'is', 'Day', 'March', 'in', '.'], answers: ['My Sports Day is in March.'] },
+      { type: 'sentence', words: ['buildings', 'How many', 'at', 'school', 'your', 'there', 'are', '?'], answers: ['How many buildings are there at your school?'] },
+      { type: 'sentence', words: ['on', 'have', 'I', 'music', 'Tuesdays', '.'], answers: ['I have music on Tuesdays.', 'On Tuesdays, I have music.'] },
+      { type: 'sentence', words: ['you', 'were', 'where', 'summer', 'last', '?'], answers: ['Where were you last summer?'] },
+    ],
+  },
+  {
+    title: 'III. Trả lời câu hỏi',
+    questions: [
+      {
+        type: 'sentence', text: "Where's your school? (city)",
+        answers: ["It's in the city.", 'It is in the city.', 'My school is in the city.', "My school's in the city."],
+      },
+      {
+        type: 'sentence', text: 'Why do you like maths? (maths teacher)',
+        answers: [
+          'Because I want to be a maths teacher.', 'Because I want to be a math teacher.',
+          'I like maths because I want to be a maths teacher.', 'I like math because I want to be a math teacher.',
+        ],
+      },
+    ],
+  },
+  {
+    title: 'IV. Đọc đoạn văn, chọn T (đúng) hoặc F (sai)',
+    extra: true,
+    reading: "My name is Mark. I had a great summer. I went camping with my sister Susan in Green Park. " +
+      "We went camping because it was my sister's birthday and she liked outdoor activities. " +
+      "We stayed there for five days. We went fishing, hiking and swimming every day. It was a wonderful summer.",
+    questions: [
+      { type: 'choice', text: 'Mark went camping with his friends.', options: TRUE_FALSE, answer: 1, evidence: 'I went camping with my sister Susan.' },
+      { type: 'choice', text: 'They went camping in Green Park.', options: TRUE_FALSE, answer: 0, evidence: 'I went camping with my sister Susan in Green Park.' },
+      { type: 'choice', text: 'Susan likes indoor activities.', options: TRUE_FALSE, answer: 1, evidence: 'She liked outdoor activities.' },
+      { type: 'choice', text: 'They stayed there for 5 days.', options: TRUE_FALSE, answer: 0, evidence: 'We stayed there for five days.' },
+      { type: 'choice', text: 'They went fishing, hiking and swimming every day.', options: TRUE_FALSE, answer: 0, evidence: 'We went fishing, hiking and swimming every day.' },
+    ],
+  },
+  {
+    title: 'V. Điền từ vào đoạn văn',
+    extra: true,
+    questions: [
+      {
+        type: 'cloze', text: 'Chọn từ trong khung để điền vào chỗ trống.',
+        words: ['lemonade', 'sandcastle', 'ball', 'swim', 'beach'],
+        passage: 'Hello, my name is Sam. I like to go to the [beach] in summer. I [swim] in the sea and build a [sandcastle]. ' +
+          'I look for shells and throw a [ball] at the beach. I drink [lemonade] and eat an ice cream. I like my summer holidays.',
+      },
+    ],
+  },
+];
+
+const STORAGE_KEY = 'on-thi-tieng-anh-1';
+const MAX_SCORE = 10;
+const CONFIRM_TIMEOUT_MS = 4000;
+const LETTERS = 'ABCDEF';
+const QUESTIONS = SECTIONS.flatMap((section) => section.questions.map((question, i) => ({
+  ...question,
+  extra: section.extra === true,
+  extraLabel: section.questions.length > 1 ? `${section.title.split('.')[0]}.${i + 1}` : section.title.split('.')[0],
+})));
+const MAIN_COUNT = QUESTIONS.filter((question) => !question.extra).length;
+const byId = (id) => document.getElementById(id);
+
+/* ---------- So sánh ---------- */
+
+/** Bỏ qua viết hoa, dấu câu và khoảng trắng thừa. */
+const normalize = (text) =>
+  text.toLowerCase().replace(/[’‘`´]/g, "'").replace(/[.,!?;:]/g, ' ').replace(/\s+/g, ' ').trim();
+const tidy = (text) => text.replace(/[’‘`´]/g, "'").replace(/,/g, '').replace(/\s+/g, ' ').trim();
+
+/** Với mỗi từ của đáp án: true nếu bé đã viết đúng từ đó theo đúng thứ tự. */
+function getMatchedWords(answerWords, text) {
+  const a = answerWords.map(normalize);
+  const b = normalize(text).split(' ');
+  const length = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      length[i][j] = a[i] === b[j] ? length[i + 1][j + 1] + 1 : Math.max(length[i + 1][j], length[i][j + 1]);
+    }
+  }
+  const matched = Array(a.length).fill(false);
+  for (let i = 0, j = 0; i < a.length && j < b.length;) {
+    if (a[i] === b[j]) { matched[i] = true; i++; j++; }
+    else if (length[i + 1][j] >= length[i][j + 1]) i++;
+    else j++;
+  }
+  return matched;
+}
+
+/* ---------- Từng dạng câu hỏi ----------
+   Mỗi dạng có: empty (bài trống), render, fill (đưa bài làm lên màn hình),
+   isComplete, isCorrect và showResult (tô màu sau khi nộp). */
+
+const getBlanks = (question) => [...question.passage.matchAll(/\[(.+?)\]/g)].map((match) => match[1]);
+const isBlankCorrect = (word, text) => normalize(word) === normalize(text);
+const renderWords = (words) => (words ? `<ul class="words" lang="en">${words.map((word) => `<li>${word}</li>`).join('')}</ul>` : '');
+
+const TYPES = {
+  choice: {
+    missingMessage: 'Em chọn một đáp án trước rồi mới nộp nhé.',
+    empty: () => null,
+    render: (question, q) => question.options.map((option, i) => `
+      <label class="option" lang="en">
+        <input type="radio" name="choice-${q}" value="${i}"><span>${LETTERS[i]}. ${option}</span>
+      </label>`).join(''),
+    read: (root) => {
+      const checked = root.querySelector('input:checked');
+      return checked ? Number(checked.value) : null;
+    },
+    fill: (root, answer, isLocked) => root.querySelectorAll('input').forEach((input, i) => {
+      input.checked = i === answer;
+      input.disabled = isLocked;
+    }),
+    isComplete: (answer) => answer !== null,
+    isCorrect: (question, answer) => answer === question.answer,
+    showResult: (root, question, answer, isSubmitted) => root.querySelectorAll('.option').forEach((option, i) => {
+      option.classList.toggle('correct', isSubmitted && i === question.answer);
+      option.classList.toggle('wrong', isSubmitted && i === answer && i !== question.answer);
+    }),
+    explain: (question) => `${LETTERS[question.answer]}. ${question.options[question.answer]}`,
+  },
+
+  sentence: {
+    missingMessage: 'Em viết câu trả lời trước rồi mới nộp nhé.',
+    empty: () => '',
+    render: (question, q) => `${renderWords(question.words)}
+      <textarea rows="2" lang="en" aria-labelledby="title-${q}" placeholder="Write here"
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>`,
+    read: (root) => root.querySelector('textarea').value,
+    fill: (root, answer, isLocked) => {
+      const textarea = root.querySelector('textarea');
+      textarea.value = answer;
+      textarea.readOnly = isLocked;
+    },
+    isComplete: (answer) => answer.trim() !== '',
+    isCorrect: (question, answer) => question.answers.some((item) => normalize(item) === normalize(answer)),
+    showResult: (root, question, answer, isSubmitted) => {
+      const isCorrect = TYPES.sentence.isCorrect(question, answer);
+      root.querySelector('textarea').classList.toggle('correct', isSubmitted && isCorrect);
+      root.querySelector('textarea').classList.toggle('wrong', isSubmitted && !isCorrect);
+    },
+    /** Đáp án đúng, tô vàng những từ bé viết thiếu hoặc sai. */
+    explain: (question, answer) => {
+      const words = question.answers[0].split(' ');
+      const matched = getMatchedWords(words, answer);
+      const fragment = document.createDocumentFragment();
+      words.forEach((word, i) => {
+        const node = document.createElement(matched[i] ? 'span' : 'mark');
+        node.textContent = word;
+        fragment.append(node, ' ');
+      });
+      return fragment;
+    },
+    /** Đúng nhưng thiếu viết hoa hoặc dấu câu thì nhắc nhẹ. */
+    remind: (question, answer) => {
+      const match = question.answers.find((item) => normalize(item) === normalize(answer));
+      return tidy(match) === tidy(answer) ? '' : ` Nhớ viết hoa và chấm câu: ${match}`;
+    },
+  },
+
+  cloze: {
+    missingMessage: 'Em điền vào chỗ trống trước rồi mới nộp nhé.',
+    empty: (question) => getBlanks(question).map(() => ''),
+    render: (question) => {
+      let i = 0;
+      const passage = question.passage.replace(/\[.+?\]/g, () => `<span class="gap">(${i + 1}) <input class="blank" type="text" aria-label="Chỗ trống ${++i}"
+        autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><span class="fix"></span></span>`);
+      return `${renderWords(question.words)}<p class="passage" lang="en">${passage}</p>`;
+    },
+    read: (root) => [...root.querySelectorAll('.blank')].map((input) => input.value),
+    fill: (root, answer, isLocked) => root.querySelectorAll('.blank').forEach((input, i) => {
+      input.value = answer[i];
+      input.readOnly = isLocked;
+    }),
+    isComplete: (answer) => answer.some((text) => text.trim() !== ''),
+    isCorrect: (question, answer) => getBlanks(question).every((word, i) => isBlankCorrect(word, answer[i])),
+    showResult: (root, question, answer, isSubmitted) => {
+      const blanks = getBlanks(question);
+      root.querySelectorAll('.gap').forEach((gap, i) => {
+        const isCorrect = isBlankCorrect(blanks[i], answer[i]);
+        gap.querySelector('.blank').classList.toggle('correct', isSubmitted && isCorrect);
+        gap.querySelector('.blank').classList.toggle('wrong', isSubmitted && !isCorrect);
+        gap.querySelector('.fix').textContent = isSubmitted && !isCorrect ? blanks[i] : '';
+      });
+    },
+  },
+};
+
+/* ---------- Trạng thái ---------- */
+
+const createItem = (question) => ({ answer: TYPES[question.type].empty(question), submitted: false });
+const createState = () => QUESTIONS.map(createItem);
+
+function isValidItem(item, question) {
+  const empty = TYPES[question.type].empty(question);
+  if (typeof item?.submitted !== 'boolean') return false;
+  if (Array.isArray(empty)) {
+    return Array.isArray(item.answer) && item.answer.length === empty.length && item.answer.every((text) => typeof text === 'string');
+  }
+  return question.type === 'choice' ? item.answer === null || Number.isInteger(item.answer) : typeof item.answer === 'string';
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!Array.isArray(saved)) return createState();
+    return QUESTIONS.map((question, q) => (isValidItem(saved[q], question) ? saved[q] : createItem(question)));
+  } catch {
+    return createState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Trình duyệt không cho lưu: bài vẫn làm được, chỉ mất khi tải lại trang.
+  }
+}
+
+let state = loadState();
+const isCorrect = (q) => TYPES[QUESTIONS[q].type].isCorrect(QUESTIONS[q], state[q].answer);
+const getRoot = (q) => byId(`question-${q}`);
+const getLabel = (q) => (QUESTIONS[q].extra ? QUESTIONS[q].extraLabel : String(q + 1));
+
+/* ---------- Hiển thị ---------- */
+
+function render() {
+  let q = 0;
+  byId('sections').innerHTML = SECTIONS.map((section) => `
+    <h2>${section.title}</h2>
+    ${section.extra ? '<span class="tag">Phần phụ, không tính vào điểm</span>' : ''}
+    ${section.reading ? `<p class="reading" lang="en">${section.reading}</p>` : ''}
+    ${section.questions.map(() => {
+      const id = q++;
+      const question = QUESTIONS[id];
+      const title = question.text ?? 'Viết lại thành câu hoàn chỉnh.';
+      return `
+      <form class="question ${question.extra ? 'extra' : ''}" id="question-${id}" data-question="${id}" novalidate>
+        <h3 id="title-${id}">Câu ${getLabel(id)}. ${title}</h3>
+        ${TYPES[question.type].render(question, id)}
+        <div class="feedback" aria-live="polite"></div>
+        <button type="submit">Nộp câu này</button>
+        <button type="button" class="plain" data-reset>Làm lại câu này</button>
+      </form>`;
+    }).join('')}`).join('');
+  byId('index').innerHTML = QUESTIONS.map((question, i) =>
+    `<a href="#question-${i}" data-link="${i}" class="${question.extra ? 'extra' : ''}" aria-label="Câu ${getLabel(i)}">${getLabel(i)}</a>`).join('');
+}
+
+function setFeedback(q, status, ...content) {
+  const feedback = getRoot(q).querySelector('.feedback');
+  feedback.className = `feedback ${status}`;
+  feedback.replaceChildren(...content);
+}
+
+function showFeedback(q) {
+  const question = QUESTIONS[q];
+  const type = TYPES[question.type];
+  const { answer, submitted } = state[q];
+  if (!submitted) return setFeedback(q, '');
+  if (question.type === 'cloze') {
+    const blanks = getBlanks(question);
+    const count = blanks.filter((word, i) => isBlankCorrect(word, answer[i])).length;
+    return setFeedback(q, count === blanks.length ? 'correct' : 'wrong', `Đúng ${count}/${blanks.length} chỗ trống (không tính vào điểm).`);
+  }
+  if (isCorrect(q)) return setFeedback(q, 'correct', `✓ Đúng rồi!${type.remind?.(question, answer) ?? ''}`);
+  const correct = document.createElement('span');
+  correct.className = 'answer';
+  correct.lang = 'en';
+  correct.append('→ ', type.explain(question, answer));
+  const evidence = document.createElement('span');
+  evidence.className = 'evidence';
+  if (question.evidence) evidence.textContent = `Trong bài có câu: “${question.evidence}”`;
+  return setFeedback(q, 'wrong', '✗ Chưa đúng. Đáp án đúng là:', correct, evidence);
+}
+
+function updateQuestion(q) {
+  const root = getRoot(q);
+  const question = QUESTIONS[q];
+  const { answer, submitted } = state[q];
+  TYPES[question.type].fill(root, answer, submitted);
+  TYPES[question.type].showResult(root, question, answer, submitted);
+  root.classList.toggle('submitted', submitted);
+  root.querySelector('[type="submit"]').hidden = submitted;
+  root.querySelector('[data-reset]').hidden = !submitted;
+  showFeedback(q);
+}
+
+function updateBoard() {
+  const main = QUESTIONS.map((_, q) => q).filter((q) => !QUESTIONS[q].extra);
+  const submitted = main.filter((q) => state[q].submitted);
+  const wrong = submitted.filter((q) => !isCorrect(q));
+  const score = ((submitted.length - wrong.length) * MAX_SCORE) / MAIN_COUNT;
+  byId('score').textContent = `Điểm: ${Math.round(score * 10) / 10}/${MAX_SCORE}`;
+  const extra = QUESTIONS.map((_, q) => q).filter((q) => QUESTIONS[q].extra);
+  const extraCorrect = extra.filter((q) => state[q].submitted && isCorrect(q)).length;
+  byId('extra-summary').textContent = `Phần phụ: đúng ${extraCorrect}/${extra.length} câu, không tính vào điểm.`;
+  const wrongText = wrong.length > 0 ? ` Câu sai: ${wrong.map(getLabel).join(', ')}.` : '';
+  byId('summary').textContent = submitted.length === MAIN_COUNT && wrong.length === 0
+    ? 'Tuyệt vời! Em làm đúng hết rồi.'
+    : `Đã nộp ${submitted.length}/${MAIN_COUNT} câu.${wrongText}`;
+  QUESTIONS.forEach((_, q) => {
+    const link = document.querySelector(`[data-link="${q}"]`);
+    link.classList.toggle('correct', state[q].submitted && isCorrect(q));
+    link.classList.toggle('wrong', state[q].submitted && !isCorrect(q));
+  });
+}
+
+function update(q) {
+  updateQuestion(q);
+  updateBoard();
+  saveState();
+}
+
+/* ---------- Thao tác ---------- */
+
+function submitQuestion(q) {
+  const type = TYPES[QUESTIONS[q].type];
+  if (state[q].submitted) return;
+  if (!type.isComplete(state[q].answer)) {
+    setFeedback(q, 'wrong', type.missingMessage);
+    return;
+  }
+  state[q].submitted = true;
+  update(q);
+}
+
+function resetQuestion(q) {
+  state[q] = createItem(QUESTIONS[q]);
+  update(q);
+  getRoot(q).querySelector('input, textarea').focus({ preventScroll: true });
+}
+
+byId('sections').addEventListener('input', (event) => {
+  const q = Number(event.target.form.dataset.question);
+  state[q].answer = TYPES[QUESTIONS[q].type].read(getRoot(q));
+  setFeedback(q, '');
+  saveState();
+});
+
+byId('sections').addEventListener('submit', (event) => {
+  event.preventDefault();
+  submitQuestion(Number(event.target.dataset.question));
+});
+
+byId('sections').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-reset]');
+  if (button) resetQuestion(Number(button.form.dataset.question));
+});
+
+// Enter: nộp câu viết; trong đoạn văn thì sang chỗ trống tiếp theo.
+byId('sections').addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || event.isComposing) return;
+  if (event.target.matches('textarea')) {
+    event.preventDefault();
+    event.target.form.requestSubmit();
+  } else if (event.target.matches('.blank')) {
+    event.preventDefault();
+    const blanks = [...event.target.form.querySelectorAll('.blank')];
+    (blanks[blanks.indexOf(event.target) + 1] ?? event.target.form.querySelector('[type="submit"]')).focus();
+  }
+});
+
+// Xóa cả bài phải bấm hai lần; không bấm tiếp thì nút tự trở lại như cũ.
+const resetAllButton = byId('reset-all');
+const RESET_ALL_LABEL = resetAllButton.textContent;
+let confirmTimer = null;
+
+function stopConfirming() {
+  clearTimeout(confirmTimer);
+  confirmTimer = null;
+  resetAllButton.textContent = RESET_ALL_LABEL;
+}
+
+resetAllButton.addEventListener('click', () => {
+  if (confirmTimer === null) {
+    resetAllButton.textContent = 'Bấm lần nữa để xóa cả bài';
+    confirmTimer = setTimeout(stopConfirming, CONFIRM_TIMEOUT_MS);
+    return;
+  }
+  stopConfirming();
+  state = createState();
+  QUESTIONS.forEach((_, q) => updateQuestion(q));
+  updateBoard();
+  saveState();
+  window.scrollTo(0, 0);
+});
+
+render();
+QUESTIONS.forEach((_, q) => updateQuestion(q));
+updateBoard();
+</script>
+</body>
+</html>
