@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ôn tập Công nghệ 4 - Học kì I</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/600.css">
+<style>
+  :root {
+    --ink: #4a3208; --text: #2e2716; --muted: #6a5a33;
+    --desk: #ffe48c; --line: #dcc98f; --soft: #fff8e0;
+    --good: #14713f; --good-bg: #dff5e6;
+    --bad: #b3262d; --bad-bg: #fde7e7;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px 48px; background: var(--desk); color: var(--text); font: 400 18px/1.55 'Be Vietnam Pro', system-ui, 'Segoe UI', sans-serif; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1, h2 { margin: 0; color: var(--ink); font-family: 'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+  h1 { font-size: clamp(30px, 6vw, 42px); }
+  h2 { margin: 32px 0 12px; font-size: 25px; }
+  h3 { margin: 0 0 12px; font-size: 19px; font-weight: 600; }
+  p { margin: 0; }
+  .intro { margin: 4px 0 18px; color: var(--muted); }
+
+  .board { position: sticky; top: 8px; z-index: 1; padding: 12px 18px; border-radius: 14px; background: var(--ink); color: #fff; scroll-margin-top: 8px; }
+  .board strong { font: 700 24px/1.3 'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif; }
+  .board nav { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .board a { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: #765825; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; }
+  .board a.answered { box-shadow: inset 0 0 0 2px #ffd84d; }
+  .board a.correct { background: #c9f2d6; color: #0d5a31; box-shadow: none; }
+  .board a.wrong { background: #ffd0d0; color: #93151c; box-shadow: none; }
+
+  .question { margin-bottom: 14px; padding: 20px 24px; border-radius: 16px; background: #fff; scroll-margin-top: 175px; }
+  .option { display: flex; gap: 12px; margin-bottom: 8px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .option:has(:checked) { border-color: var(--ink); background: var(--soft); }
+  .option input { flex: none; width: 20px; height: 20px; margin: 4px 0 0; accent-color: var(--ink); }
+  .submitted .option { cursor: default; }
+  .submitted .option.correct { border-color: var(--good); background: var(--good-bg); color: var(--good); font-weight: 600; }
+  .submitted .option.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); text-decoration: line-through; }
+  .submitted .option input { accent-color: var(--ink); opacity: .6; }
+
+  .feedback { margin-top: 12px; padding: 8px 14px; border-radius: 8px; font-weight: 600; }
+  .feedback:empty { display: none; }
+  .feedback.correct, .feedback.peek { background: var(--good-bg); color: var(--good); }
+  .feedback.wrong { background: var(--bad-bg); color: var(--bad); }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 14px; }
+  button { min-height: 48px; padding: 8px 22px; border: 0; border-radius: 10px; background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  button:hover { background: #6b4b14; }
+  button.plain { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+  button.plain:hover { background: #fff1bd; }
+  :focus-visible { outline: 3px solid #1f6fd1; outline-offset: 2px; }
+  .finish { margin-top: 28px; padding: 20px 24px; border-radius: 16px; background: #fff; }
+  .finish .actions { margin-top: 0; }
+  #warning { margin-top: 12px; color: var(--bad); font-weight: 600; }
+  #warning:empty { display: none; }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) {
+    .board { position: static; } /* Màn hình nhỏ: không che bài. */
+    .question { padding: 18px 16px; scroll-margin-top: 12px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ôn tập Công nghệ 4, Học kì I</h1>
+  <p class="intro">Em nộp từng câu, hoặc làm hết rồi bấm “Nộp tất cả” ở cuối trang. Câu nào chưa nhớ thì bấm “Xem đáp án”.</p>
+
+  <section class="board" id="board" aria-label="Bảng điểm" tabindex="-1">
+    <strong id="score" aria-live="polite"></strong>
+    <p id="summary"></p>
+    <nav id="index" aria-label="Đi tới từng câu"></nav>
+  </section>
+
+  <div id="lessons"></div>
+
+  <section class="finish">
+    <div class="actions">
+      <button type="button" id="submit-all">Nộp tất cả</button>
+      <button type="button" id="retry-wrong">Làm lại câu sai</button>
+      <button type="button" class="plain" id="reset-all">Làm lại cả bài</button>
+    </div>
+    <p id="warning" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+/* Muốn thêm câu hỏi: thêm vào danh sách này.
+   no = số câu trong đề; answer = vị trí đáp án đúng (A = 0, B = 1, C = 2, D = 3). */
+const LESSONS = [
+  {
+    title: 'Bài 1. Lợi ích của hoa, cây cảnh đối với đời sống',
+    questions: [
+      { no: 1, text: 'Hoa và cây cảnh được sử dụng để trang trí ở những nơi nào?', answer: 2,
+        options: ['Chỉ ở nhà ở.', 'Chỉ ở công viên và trường học.', 'Nhà ở, trường học, công viên, đường phố và văn phòng.', 'Chỉ ở những nơi công cộng.'] },
+      { no: 2, text: 'Một trong những lợi ích của hoa và cây cảnh đối với không khí là gì?', answer: 1,
+        options: ['Hấp thụ tất cả các chất có trong không khí.', 'Có khả năng hấp thụ một số khí có mùi hôi, khí độc.', 'Làm cho không khí không còn oxygen.', 'Ngăn cản hoàn toàn ánh sáng mặt trời.'] },
+      { no: 3, text: 'Trong quá trình quang hợp, hoa và cây cảnh hấp thụ khí nào và tạo ra khí nào?', answer: 2,
+        options: ['Hấp thụ oxygen, tạo ra carbon dioxide.', 'Hấp thụ nitrogen, tạo ra oxygen.', 'Hấp thụ carbon dioxide, tạo ra oxygen.', 'Hấp thụ hydrogen, tạo ra nitrogen.'] },
+      { no: 4, text: 'Vì sao không nên đặt nhiều hoa, cây cảnh trong phòng ngủ đóng kín cửa vào ban đêm?', answer: 3,
+        options: ['Vì cây sẽ không phát triển được.', 'Vì cây có thể làm căn phòng quá sáng.', 'Vì cây sẽ hấp thụ hết hơi nước trong phòng.', 'Vì đa số cây hấp thụ oxygen và thải carbon dioxide vào ban đêm.'] },
+      { no: 5, text: 'Bạn Lan muốn tặng mẹ một món quà nhân ngày sinh nhật. Lan chọn một bó hoa tươi. Việc làm của Lan thể hiện lợi ích nào của hoa và cây cảnh?', answer: 0,
+        options: ['Thể hiện tình cảm với người thân.', 'Cung cấp vật liệu xây dựng.', 'Làm dụng cụ học tập.', 'Cung cấp nguồn điện.'] },
+    ],
+  },
+  {
+    title: 'Bài 3',
+    questions: [
+      { no: 13, text: 'Loại giá thể nào sau đây có thể sử dụng để trồng hoa, cây cảnh trong chậu?', answer: 0,
+        options: ['Xơ dừa, trấu hun, mùn cưa.', 'Đá cuội, sỏi lớn, gạch vụn.', 'Nhựa, kim loại, thủy tinh.', 'Muối ăn, đường, bột ngọt.'] },
+      { no: 14, text: 'Dụng cụ nào thích hợp để xúc giá thể cho vào chậu?', answer: 3,
+        options: ['Bình xịt.', 'Kéo cắt giấy.', 'Thước kẻ.', 'Xẻng nhỏ.'] },
+      { no: 15, text: 'Sau khi sử dụng các dụng cụ trồng hoa, cây cảnh, em cần làm gì?', answer: 1,
+        options: ['Để nguyên dụng cụ ngoài sân.', 'Vệ sinh sạch sẽ và cất dọn đúng nơi quy định.', 'Để dụng cụ dưới đất cho lần sử dụng sau.', 'Ngâm tất cả dụng cụ trong nước.'] },
+    ],
+  },
+  {
+    title: 'Bài 4. Gieo hạt hoa, cây cảnh trong chậu',
+    questions: [
+      { no: 16, text: 'Bước đầu tiên khi gieo hạt hoa, cây cảnh trong chậu là gì?', answer: 2,
+        options: ['Tưới nước cho hạt.', 'Gieo hạt vào chậu.', 'Chuẩn bị vật liệu, vật dụng và dụng cụ.', 'Lấp giá thể lên hạt.'] },
+      { no: 17, text: 'Khi cho giá thể vào chậu để gieo hạt, cần để giá thể cách miệng chậu khoảng bao nhiêu?', answer: 0,
+        options: ['Từ 2 cm đến 5 cm.', 'Từ 10 cm đến 15 cm.', 'Từ 15 cm đến 20 cm.', 'Đầy sát miệng chậu.'] },
+      { no: 18, text: 'Trước khi gieo, hạt giống có thể được xử lí bằng cách nào theo hướng dẫn trong sách giáo khoa?', answer: 3,
+        options: ['Phơi hạt dưới nắng gắt nhiều ngày.', 'Ngâm hạt trong nước lạnh khoảng 24 giờ.', 'Đun sôi hạt giống.', 'Ngâm hạt trong nước ấm từ 2 giờ đến 5 giờ.'] },
+      { no: 19, text: 'Sau khi gieo hạt và lấp kín hạt bằng một lớp giá thể mỏng, cần thực hiện công việc nào?', answer: 1,
+        options: ['Đặt chậu vào nơi tối hoàn toàn.', 'Tưới nhẹ nước dạng phun sương lên bề mặt giá thể.', 'Đổ thật nhiều nước ngập chậu.', 'Nhổ hạt lên để kiểm tra.'] },
+    ],
+  },
+  {
+    title: 'Bài 5. Trồng hoa, cây cảnh trong chậu',
+    questions: [
+      { no: 20, text: 'Khi trồng hoa, cây cảnh trong chậu, việc đặt một tấm lưới nhỏ hoặc viên sỏi lên lỗ thoát nước nhằm mục đích gì?', answer: 2,
+        options: ['Làm cho chậu nặng hơn.', 'Giúp cây có nhiều ánh sáng hơn.', 'Đậy bớt lỗ thoát nước, hạn chế giá thể rơi ra ngoài.', 'Làm cho cây nhanh ra hoa.'] },
+      { no: 21, text: 'Sau khi đặt lưới hoặc viên sỏi lên lỗ thoát nước, bước tiếp theo là gì?', answer: 0,
+        options: ['Cho một lượng giá thể vừa đủ vào chậu.', 'Tưới thật nhiều nước vào chậu.', 'Cắt tỉa lá cây.', 'Bón phân lên lá.'] },
+      { no: 22, text: 'Khi đặt cây con vào chậu, em cần thực hiện như thế nào?', answer: 3,
+        options: ['Đặt cây nằm ngang trên mặt giá thể.', 'Đặt cây sát thành chậu và để rễ lộ ra ngoài.', 'Đặt cây nghiêng và không cần lấp đất.', 'Đặt cây đứng thẳng ở giữa chậu, thêm giá thể lấp kín gốc và rễ, ấn nhẹ quanh gốc.'] },
+      { no: 23, text: 'Trình tự đúng của các bước trồng hoa, cây cảnh trong chậu là gì?', answer: 1,
+        options: ['Tưới nước → chuẩn bị → trồng cây → cho giá thể → đậy lỗ thoát nước.', 'Chuẩn bị → đậy bớt lỗ thoát nước → cho giá thể → trồng cây → tưới nước.', 'Cho giá thể → tưới nước → chuẩn bị → trồng cây → đậy lỗ thoát nước.', 'Trồng cây → chuẩn bị → tưới nước → cho giá thể → đậy lỗ thoát nước.'] },
+      { no: 24, text: 'Sau khi trồng cây xong, sản phẩm đạt yêu cầu cần có đặc điểm nào?', answer: 2,
+        options: ['Cây bị nghiêng, gốc lỏng lẻo.', 'Giá thể phủ kín miệng chậu.', 'Cây đứng chắc chắn, giá thể kín gốc và rễ, cách miệng chậu từ 2 cm đến 5 cm, đủ ẩm.', 'Giá thể khô hoàn toàn, không cần tưới nước.'] },
+    ],
+  },
+  {
+    title: 'Bài 6. Chăm sóc hoa, cây cảnh trong chậu',
+    questions: [
+      { no: 25, text: 'Vì sao hoa và cây cảnh cần được cung cấp đủ ánh sáng?', answer: 0,
+        options: ['Vì ánh sáng giúp cây thực hiện quá trình quang hợp.', 'Vì ánh sáng giúp cây không cần nước.', 'Vì ánh sáng giúp cây không cần giá thể.', 'Vì ánh sáng làm cây không cần chất dinh dưỡng.'] },
+      { no: 26, text: 'Khi cây bị thiếu ánh sáng, biểu hiện nào sau đây có thể xảy ra?', answer: 3,
+        options: ['Lá luôn xanh đậm và thân chắc khỏe.', 'Cây ra hoa ngay lập tức.', 'Cây không cần tưới nước.', 'Cây yếu, vươn dài, dễ đổ, thân lá nhạt màu hoặc vàng úa.'] },
+      { no: 27, text: 'Dấu hiệu nào cho thấy cây đang bị thiếu nước?', answer: 1,
+        options: ['Lá xanh tươi, căng và đứng.', 'Lá rũ xuống, héo và xỉn màu.', 'Cây phát triển khỏe mạnh.', 'Cây ra nhiều chồi mới.'] },
+      { no: 28, text: 'Có những cách nào sau đây được sử dụng để tưới nước cho hoa, cây cảnh?', answer: 2,
+        options: ['Chỉ tưới bằng xô nước lớn.', 'Chỉ tưới bằng vòi nước áp lực mạnh.', 'Tưới bằng bình xịt, bình tưới cây hoặc hệ thống tưới nhỏ giọt.', 'Chỉ tưới bằng cách ngâm toàn bộ chậu trong nước.'] },
+      { no: 29, text: 'Việc bón phân đúng cách cho hoa, cây cảnh có tác dụng gì?', answer: 0,
+        options: ['Giúp cây phát triển tốt.', 'Làm cây ngừng sinh trưởng.', 'Làm cây không cần ánh sáng.', 'Làm cây không cần nước.'] },
+      { no: 30, text: 'Bạn Hoa phát hiện cây cảnh trong lớp có lá bám bụi, một số hoa đã tàn và trên lá xuất hiện sâu. Bạn Hoa nên làm gì để chăm sóc cây tốt hơn?', answer: 3,
+        options: ['Đặt cây vào phòng tối và ngừng tưới nước.', 'Bón thật nhiều phân vào gốc cây.', 'Nhổ bỏ toàn bộ cây.', 'Vệ sinh lá, cắt tỉa hoa đã tàn và bắt sâu cho cây.'] },
+    ],
+  },
+];
+
+const STORAGE_KEY = 'on-tap-cong-nghe-4-hk1';
+const MAX_SCORE = 10;
+const CONFIRM_TIMEOUT_MS = 4000;
+const LETTERS = 'ABCD';
+const QUESTIONS = LESSONS.flatMap((lesson) => lesson.questions);
+const byId = (id) => document.getElementById(id);
+const getRoot = (question) => byId(`question-${question.no}`);
+
+/* ---------- Trạng thái: lưu theo số câu, nên thêm câu mới không làm mất bài cũ ---------- */
+
+const createItem = () => ({ choice: null, submitted: false });
+const isValidItem = (item) =>
+  typeof item?.submitted === 'boolean' && (item.choice === null || [0, 1, 2, 3].includes(item.choice));
+
+function loadState() {
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? {};
+  } catch {
+    // Không đọc được bài đã lưu: bắt đầu bài mới.
+  }
+  return Object.fromEntries(QUESTIONS.map(({ no }) => [no, isValidItem(saved[no]) ? saved[no] : createItem()]));
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Trình duyệt không cho lưu: bài vẫn làm được, chỉ mất khi tải lại trang.
+  }
+}
+
+const state = loadState();
+const peeked = new Set(); // Các câu đang mở đáp án.
+const isCorrect = (question) => state[question.no].choice === question.answer;
+const isWrong = (question) => state[question.no].submitted && !isCorrect(question);
+const getAnswerText = ({ answer, options }) => `${LETTERS[answer]}. ${options[answer]}`;
+
+/* ---------- Hiển thị ---------- */
+
+function render() {
+  byId('lessons').innerHTML = LESSONS.map((lesson) => `
+    <h2>${lesson.title}</h2>
+    ${lesson.questions.map(({ no, text, options }) => `
+      <form class="question" id="question-${no}" data-no="${no}" novalidate>
+        <h3>Câu ${no}. ${text}</h3>
+        ${options.map((option, i) => `
+        <label class="option"><input type="radio" name="choice-${no}" value="${i}"><span>${LETTERS[i]}. ${option}</span></label>`).join('')}
+        <p class="feedback" aria-live="polite"></p>
+        <div class="actions">
+          <button type="submit">Nộp câu này</button>
+          <button type="button" class="plain" data-peek></button>
+          <button type="button" class="plain" data-reset>Làm lại câu này</button>
+        </div>
+      </form>`).join('')}`).join('');
+  byId('index').innerHTML = QUESTIONS.map(({ no }) =>
+    `<a href="#question-${no}" data-link="${no}" aria-label="Câu ${no}">${no}</a>`).join('');
+}
+
+function getFeedback(question) {
+  const { choice, submitted } = state[question.no];
+  if (!submitted) return peeked.has(question.no) ? ['peek', `Đáp án: ${getAnswerText(question)}`] : ['', ''];
+  if (isCorrect(question)) return ['correct', '✓ Đúng rồi!'];
+  return ['wrong', `✗ ${choice === null ? 'Chưa trả lời' : 'Chưa đúng'}. Đáp án đúng là ${getAnswerText(question)}`];
+}
+
+function setFeedback(question, [status, message]) {
+  const feedback = getRoot(question).querySelector('.feedback');
+  feedback.className = `feedback ${status}`;
+  feedback.textContent = message;
+}
+
+function updateQuestion(question) {
+  const root = getRoot(question);
+  const { choice, submitted } = state[question.no];
+  root.classList.toggle('submitted', submitted);
+  root.querySelectorAll('.option').forEach((option, i) => {
+    const input = option.querySelector('input');
+    input.checked = i === choice;
+    input.disabled = submitted;
+    option.classList.toggle('correct', submitted && i === question.answer);
+    option.classList.toggle('wrong', submitted && i === choice && i !== question.answer);
+  });
+  const isPeeked = peeked.has(question.no);
+  const peekButton = root.querySelector('[data-peek]');
+  peekButton.textContent = isPeeked ? 'Ẩn đáp án' : 'Xem đáp án';
+  peekButton.setAttribute('aria-expanded', String(isPeeked));
+  peekButton.hidden = submitted;
+  root.querySelector('[type="submit"]').hidden = submitted;
+  root.querySelector('[data-reset]').hidden = !submitted;
+  setFeedback(question, getFeedback(question));
+}
+
+function updateBoard() {
+  const submitted = QUESTIONS.filter(({ no }) => state[no].submitted);
+  const wrong = QUESTIONS.filter(isWrong);
+  const correctCount = submitted.length - wrong.length;
+  const score = (correctCount * MAX_SCORE) / QUESTIONS.length;
+  const isFinished = submitted.length === QUESTIONS.length;
+  byId('score').textContent =
+    `Điểm: ${score.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}/${MAX_SCORE} (đúng ${correctCount}/${QUESTIONS.length} câu)`;
+  byId('summary').textContent = isFinished && wrong.length === 0
+    ? 'Tuyệt vời! Em làm đúng hết rồi.'
+    : `Đã nộp ${submitted.length}/${QUESTIONS.length} câu.${wrong.length > 0 ? ` Câu sai: ${wrong.map(({ no }) => no).join(', ')}.` : ''}`;
+  QUESTIONS.forEach((question) => {
+    const item = state[question.no];
+    const link = document.querySelector(`[data-link="${question.no}"]`);
+    link.classList.toggle('answered', !item.submitted && item.choice !== null);
+    link.classList.toggle('correct', item.submitted && isCorrect(question));
+    link.classList.toggle('wrong', isWrong(question));
+  });
+  byId('submit-all').hidden = isFinished;
+  byId('retry-wrong').hidden = wrong.length === 0;
+}
+
+function update(questions) {
+  questions.forEach(updateQuestion);
+  updateBoard();
+  clearWarning();
+  saveState();
+}
+
+/* ---------- Thao tác ---------- */
+
+let isSubmitAllConfirmed = false;
+
+function clearWarning() {
+  isSubmitAllConfirmed = false;
+  byId('warning').textContent = '';
+}
+
+function submitQuestion(question) {
+  if (state[question.no].submitted) return;
+  if (state[question.no].choice === null) {
+    setFeedback(question, ['wrong', 'Em chọn một đáp án trước rồi mới nộp nhé.']);
+    return;
+  }
+  state[question.no].submitted = true;
+  peeked.delete(question.no);
+  update([question]);
+}
+
+/** Còn câu chưa làm thì nhắc trước; bấm lần nữa mới nộp, câu bỏ trống tính sai. */
+function submitAll() {
+  const empty = QUESTIONS.filter(({ no }) => state[no].choice === null && !state[no].submitted);
+  if (empty.length > 0 && !isSubmitAllConfirmed) {
+    isSubmitAllConfirmed = true;
+    byId('warning').textContent =
+      `Em chưa làm câu ${empty.map(({ no }) => no).join(', ')}. Bấm “Nộp tất cả” lần nữa để nộp luôn, câu bỏ trống sẽ tính là sai.`;
+    return;
+  }
+  QUESTIONS.forEach(({ no }) => { state[no].submitted = true; });
+  peeked.clear();
+  update(QUESTIONS);
+  byId('board').focus({ preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
+function retry(questions) {
+  questions.forEach(({ no }) => {
+    state[no] = createItem();
+    peeked.delete(no);
+  });
+  update(questions);
+}
+
+const findQuestion = (element) => {
+  const no = Number(element.closest('[data-no]').dataset.no);
+  return QUESTIONS.find((question) => question.no === no);
+};
+
+byId('lessons').addEventListener('change', (event) => {
+  const question = findQuestion(event.target);
+  state[question.no].choice = Number(event.target.value);
+  update([question]);
+});
+
+byId('lessons').addEventListener('submit', (event) => {
+  event.preventDefault();
+  submitQuestion(findQuestion(event.target));
+});
+
+byId('lessons').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-peek], [data-reset]');
+  if (!button) return;
+  const question = findQuestion(button);
+  if (button.matches('[data-reset]')) {
+    retry([question]);
+    return;
+  }
+  if (!peeked.delete(question.no)) peeked.add(question.no);
+  updateQuestion(question);
+});
+
+byId('submit-all').addEventListener('click', submitAll);
+byId('retry-wrong').addEventListener('click', () => {
+  const wrong = QUESTIONS.filter(isWrong);
+  retry(wrong);
+  getRoot(wrong[0]).scrollIntoView();
+});
+
+// Xóa cả bài phải bấm hai lần; không bấm tiếp thì nút tự trở lại như cũ.
+const resetAllButton = byId('reset-all');
+const RESET_ALL_LABEL = resetAllButton.textContent;
+let confirmTimer = null;
+
+function stopConfirming() {
+  clearTimeout(confirmTimer);
+  confirmTimer = null;
+  resetAllButton.textContent = RESET_ALL_LABEL;
+}
+
+resetAllButton.addEventListener('click', () => {
+  if (confirmTimer === null) {
+    resetAllButton.textContent = 'Bấm lần nữa để xóa cả bài';
+    confirmTimer = setTimeout(stopConfirming, CONFIRM_TIMEOUT_MS);
+    return;
+  }
+  stopConfirming();
+  retry(QUESTIONS);
+  window.scrollTo(0, 0);
+});
+
+render();
+update(QUESTIONS);
+</script>
+</body>
+</html>
