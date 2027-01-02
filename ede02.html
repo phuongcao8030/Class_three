@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -130,8 +129,6 @@ const SECTIONS = [
   },
   {
     title: 'Part 3. Đọc đoạn văn, chọn T (đúng) hoặc F (sai)',
-    label: 'P3',
-    extra: true,
     reading: "Good afternoon. I'm Linh. I'm in class 4C. This is my classroom. Today is Wednesday. We're having an English class now. " +
       'We always have English on Wednesdays and Fridays. Mrs Hoa, my mother, is our English teacher. ' +
       "I like English classes very much. I can speak English and sing many English songs, but I can't dance.",
@@ -140,6 +137,28 @@ const SECTIONS = [
       { type: 'choice', text: 'Today is Thursday.', options: TRUE_FALSE, answer: 1, evidence: 'Today is Wednesday.' },
       { type: 'choice', text: "Linh can sing many English songs, but she can't dance.", options: TRUE_FALSE, answer: 0, evidence: "I can speak English and sing many English songs, but I can't dance." },
       { type: 'choice', text: 'Today, Linh is having a music class now.', options: TRUE_FALSE, answer: 1, evidence: "We're having an English class now." },
+    ],
+  },
+  {
+    title: 'Part 4. Chọn đáp án đúng',
+    questions: [
+      { type: 'choice', text: 'What time do you go to school?', options: ['I can swim.', 'On Mondays.', "It's 7 o'clock in the morning.", 'At the weekend.'], answer: 2 },
+      { type: 'choice', text: 'Can he draw?', options: ["No, she can't.", 'Yes, he can.', 'No, he can.', 'Yes, she can.'], answer: 1 },
+      { type: 'choice', text: 'When do you have maths?', options: ['I have English on Tuesdays.', 'I like maths.', "I don't go to school.", 'I have it on Mondays.'], answer: 3 },
+      { type: 'choice', text: 'Where were you last summer?', options: ['I am in England.', 'I am in Tokyo.', 'She was in Malaysia.', 'I was in Tokyo.'], answer: 3 },
+    ],
+  },
+  {
+    title: 'Part 5. Sắp xếp các từ thành câu đúng',
+    questions: [
+      { type: 'sentence', words: ['summer', 'were', 'on', 'last', 'the', 'beach', 'you', '?'], answers: ['Were you on the beach last summer?'] },
+      { type: 'sentence', words: ['were', 'weekend', 'last', 'where', 'you', '?'], answers: ['Where were you last weekend?'] },
+      { type: 'sentence', words: ['in', 'is', 'day', 'sports', 'February', 'our', '.'], answers: ['Our sports day is in February.'] },
+      { type: 'sentence', words: ['in', 'birthday', 'July', 'is', 'my', '.'], answers: ['My birthday is in July.'] },
+      { type: 'sentence', words: ['my', 'favourite', 'is', 'English', 'subject', '.'], answers: ['My favourite subject is English.', 'English is my favourite subject.'] },
+      { type: 'sentence', words: ['have', 'science', 'today', 'we', '.'], answers: ['We have science today.', 'Today we have science.'] },
+      { type: 'sentence', words: ['mountains', 'the', 'school', 'is', 'in', 'my', '.'], answers: ['My school is in the mountains.', 'My school is in the mountain.'] },
+      { type: 'sentence', words: ['near', 'my', 'are', 'school', 'villages', 'there', 'two', '.'], answers: ['There are two villages near my school.'] },
     ],
   },
 ];
@@ -391,6 +410,7 @@ function updateBoard() {
   byId('score').textContent = `Điểm: ${score.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}/${MAX_SCORE}`;
   const extra = QUESTIONS.map((_, q) => q).filter((q) => QUESTIONS[q].extra);
   const extraCorrect = extra.filter((q) => state[q].submitted && isCorrect(q)).length;
+  byId('extra-summary').hidden = extra.length === 0;
   byId('extra-summary').textContent = `Phần phụ: đúng ${extraCorrect}/${extra.length} câu, không tính vào điểm.`;
   const wrongText = wrong.length > 0 ? ` Câu sai: ${wrong.map(getLabel).join(', ')}.` : '';
   byId('summary').textContent = submitted.length === MAIN_COUNT && wrong.length === 0
